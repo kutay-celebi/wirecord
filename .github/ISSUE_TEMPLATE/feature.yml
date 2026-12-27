@@ -1,0 +1,16 @@
+name: Öneride bulun / Suggest a feature
+description: Yeni bir özellik veya mevcut bir özellik için iyileştirme. / A new feature or an improvement to an existing one.
+labels: ["type: feature"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Neye ihtiyacın var? / What do you need?
+      description: Bugün yapamadığın veya zor olan şeyi anlat. / Describe what you cannot do today, or what is hard to do.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Nasıl çalışmalı? / How should it work?
+      description: Aklında bir çözüm varsa yaz. / Write your idea for a solution, if you have one.
