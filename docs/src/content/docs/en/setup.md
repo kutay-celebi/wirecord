@@ -11,42 +11,37 @@ To try it, you can [build `wirecord.exe` yourself](https://github.com/kutay-cele
 
 ## Setup
 
-1. Put `wirecord.exe` in a folder you will keep.
-2. Right-click an empty area in that folder and choose **Open in Terminal**.
-3. Type this command:
+1. Double-click `wirecord.exe` and confirm the setup.
+2. Choose **Yes** when Windows asks for permission. It asks only during setup, updates and removal.
+3. Answer the questions. WireSock's license and Cloudflare's terms need your approval.
 
-   ```powershell
-   .\wirecord setup
-   ```
+Setup is done when you see the "wirecord is ready" window. The icon appears next to the clock. If you don't see it, click the **^** arrow there.
 
-4. Answer the questions and choose **Yes** when Windows asks for permission.
-
-Setup is done when you see "Discord now goes through Cloudflare WARP". From then on, the tunnel starts with your computer.
-
-If setup stops halfway, run the same command again. It continues where it left off.
+If setup stops halfway, open wirecord again. It continues where it left off. Before Windows 11 24H2, a black window may appear briefly when wirecord opens. This is normal.
 
 ## Usage
 
-Run the commands in the folder that contains `wirecord.exe`.
+The icon next to the clock shows the state of the tunnel: connected, no connection, paused, off or busy. Point at the icon to read the state. Its menu has these options:
 
-| Command             | What it does                            |
-| ------------------- | --------------------------------------- |
-| `.\wirecord status` | Shows the state of the tunnel           |
-| `.\wirecord down`   | Stops the tunnel until the next restart |
-| `.\wirecord up`     | Starts the tunnel again                 |
-| `.\wirecord doctor` | Finds problems and shows how to fix them |
+| Option              | What it does                                                         |
+| ------------------- | -------------------------------------------------------------------- |
+| **Reconnect**       | Starts the tunnel again. Shown only while the tunnel is not working  |
+| **Open at startup** | Sets whether wirecord opens with the computer. It is on at first     |
+| **Close**           | Stops the tunnel and removes the icon                                |
 
-If something does not work, see [Troubleshooting](../troubleshooting/).
+You can open wirecord again from the Start menu, and the tunnel starts with it. If **Open at startup** is on, wirecord also opens by itself after a restart.
+
+If something does not work, see [Troubleshooting](../troubleshooting/). If you prefer the terminal, the commands are on the [Details](../details/#terminal-commands) page.
+
+## Updating
+
+Double-click the new `wirecord.exe` and confirm the replacement. Your WARP account and settings are kept.
 
 ## Removal
 
-```powershell
-.\wirecord remove
-```
+Open the list of installed apps in the Windows settings, find **wirecord** and uninstall it. Deleting the downloaded file does not remove wirecord.
 
-This removes what wirecord installed and deletes the WARP account from your computer. If wirecord installed WireSock, it asks whether to remove that too. Afterwards you can delete `wirecord.exe` yourself.
-
-Cloudflare keeps its record of this device, because wirecord has no way to delete it.
+This removes what wirecord installed and deletes the WARP account from your computer. If wirecord installed WireSock, it asks whether to remove that too. Cloudflare keeps its record of this device, because wirecord has no way to delete it.
 
 ## Good to know
 

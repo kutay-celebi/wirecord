@@ -15,6 +15,8 @@ Sonuç, proje klasöründeki `wirecord.exe` dosyasıdır. Testler:
 mise exec -- go test ./...
 ```
 
+Exe'nin ikonu ve manifesti `cmd/wirecord/rsrc_windows_amd64.syso` dosyasındadır. `winres` klasöründe veya `assets/wirecord.ico` dosyasında bir şey değiştirirsen `mise run resources` ile yeniden üret.
+
 Kod kontrolü ve formatlama:
 
 ```sh

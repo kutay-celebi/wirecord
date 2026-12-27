@@ -1,9 +1,24 @@
 ---
 title: Ayrıntılar
-description: Otomatik koruma, izinler, dosyalar ve çıkış kodları.
+description: Terminal komutları, otomatik koruma, izinler ve dosyalar.
 ---
 
 wirecord'u kullanmak için bu sayfayı okuman gerekmez.
+
+## Terminal komutları
+
+Her şeyi terminalden de yapabilirsin. Kurulumdan önce `wirecord.exe` dosyasının olduğu klasörde, sonra `C:\Program Files\wirecord` klasöründe normal bir terminal aç.
+
+| Komut               | Ne yapar?                      |
+| ------------------- | ------------------------------ |
+| `.\wirecord setup`  | Tüneli kurar ve başlatır       |
+| `.\wirecord up`     | Tüneli başlatır                |
+| `.\wirecord down`   | Tüneli durdurur                |
+| `.\wirecord status` | Tünelin durumunu gösterir      |
+| `.\wirecord doctor` | Sorunu bulur ve çözümünü yazar |
+| `.\wirecord remove` | wirecord'u kaldırır            |
+
+`down` ile durdurulan tünel, **Başlangıçta aç** işaretliyse bilgisayar yeniden başladığında açılır. İşaretli değilse sen açana kadar kapalı kalır.
 
 ## Otomatik koruma
 
@@ -11,13 +26,13 @@ Tünel açıkken DNS sorguları WARP'tan geçer. WARP'a ulaşılamayan bir ağda
 
 - İnternet varken WARP'a ulaşılamıyorsa tünel duraklatılır. Diğer programlar en geç 3 dakika içinde normale döner, Discord ise engelli kalabilir.
 - Duraklatılan tünel, yeni bir ağa bağlanınca ve 30 dakikada bir yeniden denenir. Her denemede DNS yaklaşık 15 saniye kesilebilir.
-- `.\wirecord down` ile kapattığın tünel bu yolla başlatılmaz.
+- İkonun menüsünden veya `.\wirecord down` ile kapattığın tünel bu yolla başlatılmaz.
 
 Kontroller `cloudflare.com` ve `discord.com` adreslerine kısa istekler gönderir.
 
 ## Yönetici izni
 
-`setup`, `up`, `down` ve `remove` yönetici izni ister. `status` ve `doctor` istemez ve hiçbir şeyi değiştirmez.
+Kurulum, güncelleme ve kaldırma yönetici izni ister. Tüneli açıp kapatmak, kurulumu yapan kullanıcı için izin istemez. Bilgisayardaki başka bir kullanıcı bu işlemlerde izin penceresi görür. `status` ve `doctor` izin istemez ve hiçbir şeyi değiştirmez.
 
 ## Dosyalar
 
@@ -25,7 +40,9 @@ Kontroller `cloudflare.com` ve `discord.com` adreslerine kısa istekler gönderi
 | --------------------------------- | -------------------------------------------------- |
 | `C:\ProgramData\wirecord`         | wirecord'un durum bilgileri                        |
 | `C:\ProgramData\wirecord\private` | WARP hesabı ve tünel ayarı, yalnızca yöneticiler okur |
-| `C:\Program Files\wirecord`       | Bağlantıyı kontrol eden ve korumayı çalıştıran kopyalar |
+| `C:\Program Files\wirecord`       | Tepsi uygulamasını ve korumayı çalıştıran kopyalar |
+
+İndirdiğin `wirecord.exe` dosyasını kurulumdan sonra silebilirsin.
 
 :::caution
 `private` klasöründeki dosyaları kimseyle paylaşma. Hesabının gizli anahtarını içerirler.

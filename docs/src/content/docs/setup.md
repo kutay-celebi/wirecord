@@ -11,42 +11,37 @@ Denemek için `wirecord.exe` dosyasını [kendin derleyebilirsin](https://github
 
 ## Kurulum
 
-1. `wirecord.exe` dosyasını silmeyeceğin bir klasöre koy.
-2. O klasörde boş bir yere sağ tıkla ve **Terminalde aç**'ı seç.
-3. Şu komutu yaz:
+1. `wirecord.exe` dosyasına çift tıkla ve kurulumu onayla.
+2. Windows izin istediğinde **Evet**'i seç. Bu izin yalnızca kurulum, güncelleme ve kaldırma sırasında istenir.
+3. Soruları yanıtla. WireSock'un lisansı ve Cloudflare'ın şartları için onayın gerekir.
 
-   ```powershell
-   .\wirecord setup
-   ```
+"wirecord hazır" penceresini gördüğünde kurulum bitmiştir. İkon saatin yanında belirir. Görmüyorsan oradaki **^** okuna tıkla.
 
-4. Soruları yanıtla ve Windows izin istediğinde **Evet**'i seç.
-
-"Discord artık Cloudflare WARP üzerinden bağlanıyor" yazısını gördüğünde kurulum bitmiştir. Tünel bundan sonra bilgisayarla birlikte kendiliğinden başlar.
-
-Kurulum yarıda kalırsa aynı komutu tekrar çalıştır, kaldığı yerden devam eder.
+Kurulum yarıda kalırsa wirecord'u tekrar aç, kaldığı yerden devam eder. Windows 11 24H2 öncesinde açılışta kısa süre siyah bir pencere görünebilir, bu normaldir.
 
 ## Kullanım
 
-Komutları `wirecord.exe` dosyasının bulunduğu klasörde çalıştır.
+Saatin yanındaki ikon tünelin durumunu gösterir: bağlı, bağlantı yok, duraklatıldı, kapalı veya işlem sürüyor. Durumu yazıyla görmek için ikonun üzerine gel. Menüsünde şunlar var:
 
-| Komut               | Ne yapar?                               |
-| ------------------- | --------------------------------------- |
-| `.\wirecord status` | Tünelin durumunu gösterir               |
-| `.\wirecord down`   | Tüneli bir sonraki açılışa kadar kapatır |
-| `.\wirecord up`     | Tüneli yeniden açar                     |
-| `.\wirecord doctor` | Sorunu bulur ve çözümünü yazar          |
+| Seçenek            | Ne yapar?                                                                       |
+| ------------------ | ------------------------------------------------------------------------------- |
+| **Yeniden bağlan** | Tüneli yeniden başlatır. Yalnızca tünel çalışmıyorken görünür                   |
+| **Başlangıçta aç** | wirecord'un bilgisayarla birlikte açılıp açılmayacağını belirler. Açık gelir    |
+| **Kapat**          | Tüneli durdurur ve ikonu kaldırır                                               |
 
-Bir şey çalışmıyorsa [Sorun giderme](../troubleshooting/) sayfasına bak.
+Kapattığın wirecord'u Başlat menüsünden yeniden açabilirsin, tünel de onunla başlar. **Başlangıçta aç** işaretliyse bilgisayar yeniden başladığında kendiliğinden de açılır.
+
+Bir şey çalışmıyorsa [Sorun giderme](../troubleshooting/) sayfasına bak. Terminal kullanmak istersen komutlar [Ayrıntılar](../details/#terminal-komutları) sayfasında.
+
+## Güncelleme
+
+Yeni `wirecord.exe` dosyasına çift tıkla ve değiştirmeyi onayla. WARP hesabın ve ayarların korunur.
 
 ## Kaldırma
 
-```powershell
-.\wirecord remove
-```
+Windows ayarlarında yüklü uygulamalar listesini aç, **wirecord**'u bul ve kaldır. İndirdiğin dosyayı silmek wirecord'u kaldırmaz.
 
-Bu komut wirecord'un kurduklarını ve bilgisayarındaki WARP hesabını siler. WireSock'u wirecord kurduysa onu da kaldırmak isteyip istemediğini sorar. İşlem bitince `wirecord.exe` dosyasını kendin silebilirsin.
-
-Cloudflare'daki cihaz kaydı silinmez, çünkü wirecord'un bunun için bir yolu yok.
+wirecord'un kurdukları ve bilgisayarındaki WARP hesabı silinir. WireSock'u wirecord kurduysa onu da kaldırmak isteyip istemediğini sorar. Cloudflare'daki cihaz kaydı silinmez, çünkü wirecord'un bunun için bir yolu yok.
 
 ## Bilmen gerekenler
 

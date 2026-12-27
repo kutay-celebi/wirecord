@@ -1,9 +1,24 @@
 ---
 title: Details
-description: Automatic protection, permissions, files and exit codes.
+description: Terminal commands, automatic protection, permissions and files.
 ---
 
 You don't need to read this page to use wirecord.
+
+## Terminal commands
+
+You can also do everything in a terminal. Open a normal terminal in the folder that contains `wirecord.exe` before setup, and in `C:\Program Files\wirecord` after it.
+
+| Command             | What it does                             |
+| ------------------- | ---------------------------------------- |
+| `.\wirecord setup`  | Installs and starts the tunnel           |
+| `.\wirecord up`     | Starts the tunnel                        |
+| `.\wirecord down`   | Stops the tunnel                         |
+| `.\wirecord status` | Shows the state of the tunnel            |
+| `.\wirecord doctor` | Finds problems and shows how to fix them |
+| `.\wirecord remove` | Removes wirecord                         |
+
+If **Open at startup** is on, a tunnel stopped with `down` starts again after a restart. Otherwise it stays off until you start it.
 
 ## Automatic protection
 
@@ -11,13 +26,13 @@ While the tunnel is on, DNS queries go through WARP. On a network that cannot re
 
 - If the internet works but WARP cannot be reached, the tunnel is paused. Other programs are back to normal within 3 minutes, but Discord may stay blocked.
 - A paused tunnel is tried again when you connect to a new network and every 30 minutes. Each try can interrupt DNS for about 15 seconds.
-- A tunnel that you stopped with `.\wirecord down` is not started this way.
+- A tunnel that you stopped from the icon's menu or with `.\wirecord down` is not started this way.
 
 The checks send short requests to `cloudflare.com` and `discord.com`.
 
 ## Administrator permission
 
-`setup`, `up`, `down` and `remove` ask for administrator permission. `status` and `doctor` do not, and they never change anything.
+Setup, updates and removal ask for administrator permission. Starting and stopping the tunnel does not, for the user who set up wirecord. Other users of the computer see the permission window for these actions. `status` and `doctor` never ask and never change anything.
 
 ## Files
 
@@ -25,7 +40,9 @@ The checks send short requests to `cloudflare.com` and `discord.com`.
 | --------------------------------- | ---------------------------------------------------------- |
 | `C:\ProgramData\wirecord`         | wirecord's saved state                                     |
 | `C:\ProgramData\wirecord\private` | WARP account and tunnel settings, readable only by administrators |
-| `C:\Program Files\wirecord`       | The copies that check the connection and run the protection |
+| `C:\Program Files\wirecord`       | The copies that run the tray app and the protection |
+
+You can delete the downloaded `wirecord.exe` after setup.
 
 :::caution
 Never share the files in the `private` folder. They contain your account's secret key.
