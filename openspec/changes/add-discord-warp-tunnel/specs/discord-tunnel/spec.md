@@ -1,0 +1,120 @@
+# Spec Delta
+
+## Purpose
+
+Discord masaüstü uygulamasının trafiğini WARP üzerinden taşıyan, hep açık bir tünel sağlar ve bilgisayardaki diğer trafiğe dokunmaz.
+
+## ADDED Requirements
+
+### Requirement: Yalnızca Discord'un tünellenmesi
+Tünel, Discord masaüstü uygulamasının trafiğini taşımalıdır (SHALL). Wirecord'un kendi bağlantı kontrolü ve DNS sorguları dışında başka hiçbir uygulamanın trafiğini taşımamalıdır (MUST NOT).
+
+#### Scenario: Discord bağlanır
+- **WHEN** tünel açıkken Discord masaüstü uygulaması çalışır
+- **THEN** mesajlaşma ve sesli sohbet trafiği WARP üzerinden gider
+
+#### Scenario: Başka bir uygulama bağlanır
+- **WHEN** tünel açıkken tarayıcı bir IP kontrol sitesini açar
+- **THEN** site kullanıcının kendi internet sağlayıcısındaki IP adresini görür
+
+### Requirement: Discord sürümlerinin kapsanması
+Tünel, hedef kullanıcının Stable, PTB ve Canary sürümlerini ve bunların güncelleyicilerini kapsamalıdır (SHALL).
+
+#### Scenario: Discord kendini günceller
+- **WHEN** Discord güncellenir ve yeni sürümün klasörü oluşur
+- **THEN** yeni sürüm `setup` tekrar çalıştırılmadan tünellenir
+
+#### Scenario: Sonradan başka sürüm kurulur
+- **WHEN** kullanıcı `setup` sonrasında Discord PTB veya Canary kurar
+- **THEN** o sürüm de `setup` tekrar çalıştırılmadan tünellenir
+
+### Requirement: DNS engelinde çalışma
+Tünel açıkken Discord, kullanıcının ağı Discord alan adlarını yanlış adrese çözse bile bağlanabilmelidir (SHALL).
+
+#### Scenario: Ağ, discord.com için yanlış adres döndürür
+- **WHEN** tünel dışındaki DNS sorgusu `discord.com` için engel sayfasının adresini döndürür
+- **THEN** tünel içindeki Discord gerçek sunucuya bağlanır
+
+#### Scenario: Yanlış adres önceden önbelleğe girmiştir
+- **WHEN** Windows, `discord.com` için yanlış adresi tünel açılmadan önce önbelleğe almıştır ve kullanıcı `setup` veya `up` çalıştırır
+- **THEN** Discord, yanlış yanıtın süresinin dolması beklenmeden gerçek sunucuya bağlanır
+
+### Requirement: DNS sorgularının tünelden geçmesi
+Tünel açıkken bilgisayardaki tüm uygulamaların şifrelenmemiş DNS sorguları WARP üzerinden çözülmelidir (SHALL). Bu durum diğer uygulamaların asıl trafiğini tünele sokmamalıdır (MUST NOT).
+
+#### Scenario: Başka bir uygulama ad çözer
+- **WHEN** tünel açıkken tarayıcı bir siteyi açar
+- **THEN** sitenin adı WARP üzerinden çözülebilir
+- **AND** siteye yapılan bağlantı kullanıcının kendi internet sağlayıcısından gider
+
+#### Scenario: Yerel cihaza IP ile bağlanılır
+- **WHEN** tünel açıkken kullanıcı yerel ağdaki bir cihaza IP adresiyle bağlanır
+- **THEN** bağlantı tünelden etkilenmez
+
+### Requirement: Sistem DNS ayarlarının korunması
+Wirecord, Windows'un DNS ayarlarını değiştirmemelidir (MUST NOT).
+
+#### Scenario: Kurulum öncesi ve sonrası karşılaştırılır
+- **WHEN** `setup` tamamlanır
+- **THEN** tüm ağ bağdaştırıcılarının DNS ayarları kurulumdan önceki hâliyle aynıdır
+
+### Requirement: Tünelin hep açık olması
+Tünel bilgisayarla birlikte kendiliğinden başlamalıdır (SHALL). Bunun için oturumda çalışan bir wirecord işlemi gerekmemelidir (MUST NOT).
+
+#### Scenario: Bilgisayar yeniden başlatılır
+- **WHEN** `setup` yapılmış bir bilgisayar yeniden başlatılır ve kullanıcı oturum açar
+- **THEN** Discord, kullanıcı hiçbir komut çalıştırmadan tünelden bağlanır
+
+#### Scenario: Tünel servisi beklenmedik şekilde durur
+- **WHEN** tünel servisi hata nedeniyle kapanır
+- **THEN** Windows servisi kendiliğinden yeniden başlatır
+
+### Requirement: Tünelin başlatılması
+`wirecord up` tüneli başlatmalı ve bağlantıyı doğrulamadan başarı bildirmemelidir (SHALL).
+
+#### Scenario: Kapalı tünel başlatılır
+- **WHEN** tünel kapalıyken `wirecord up` çalışır ve bağlantı doğrulanır
+- **THEN** wirecord tünelin çalıştığını bildirir
+
+#### Scenario: Tünel zaten açıktır
+- **WHEN** tünel açıkken `wirecord up` çalışır
+- **THEN** mevcut bağlantı kesilmez ve komut başarılı biter
+
+#### Scenario: Servis başlar ama bağlantı kurulmaz
+- **WHEN** servis çalışır ama WARP bağlantısı doğrulanamaz
+- **THEN** komut başarısız çıkış koduyla biter ve `wirecord doctor` komutunu önerir
+
+### Requirement: Tünelin geçici olarak durdurulması
+`wirecord down` tüneli durdurmalıdır (SHALL). Tünel sonraki bilgisayar açılışında yeniden başlar ve komut bunu kullanıcıya söylemelidir (SHALL).
+
+#### Scenario: Tünel durdurulur
+- **WHEN** tünel açıkken `wirecord down` çalışır
+- **THEN** Discord trafiği artık WARP üzerinden gitmez
+- **AND** çıktı tünelin sonraki açılışta yeniden başlayacağını söyler
+
+#### Scenario: Tünel zaten kapalıdır
+- **WHEN** tünel kapalıyken `wirecord down` çalışır
+- **THEN** komut başarılı biter
+
+### Requirement: İnternet erişiminin tünele bağlanmaması
+Tünel kesildiğinde veya durduğunda diğer uygulamaların internet erişimi etkilenmemelidir (MUST NOT).
+
+#### Scenario: WARP bağlantısı kopar
+- **WHEN** tünel beklenmedik şekilde kesilir
+- **THEN** tarayıcı ve diğer uygulamalar internete bağlanmaya devam eder
+
+### Requirement: Engellenen bağlantıda maskelemeye geçiş
+`setup` ve `up` önce sade WireGuard bağlantısını denemelidir (SHALL). Bağlantı doğrulanamazsa trafik maskeleme ayarlarını denemeli ve çalışan ayarı sonraki açılışlar için saklamalıdır (SHALL).
+
+#### Scenario: Sade bağlantı çalışır
+- **WHEN** sade WireGuard bağlantısı doğrulanır
+- **THEN** maskeleme kullanılmaz
+
+#### Scenario: Ağ WireGuard'ı engeller
+- **WHEN** sade bağlantı doğrulanamaz ama maskelenmiş bağlantı doğrulanır
+- **THEN** wirecord maskelemeye geçtiğini bildirir
+- **AND** bilgisayar yeniden başladığında maskelenmiş ayar kullanılır
+
+#### Scenario: Hiçbir ayar çalışmaz
+- **WHEN** denenen ayarların hiçbiri doğrulanamaz
+- **THEN** komut başarısız çıkış koduyla biter ve denenen ayarları listeler
