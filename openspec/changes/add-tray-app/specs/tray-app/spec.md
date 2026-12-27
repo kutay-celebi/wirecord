@@ -82,6 +82,41 @@ Tünel kapalıyken, duraklatılmışken veya bağlantı yokken menüde "Yeniden 
 - **WHEN** bağlantı doğrulanamaz
 - **THEN** wirecord nedeni gösterir ve terminalde `wirecord doctor` çalıştırılmasını önerir
 
+### Requirement: Tepsiden bağlantıyı kesme
+Tünel açıkken menüde "Bağlantıyı kes" seçeneği bulunmalıdır (SHALL). Bu seçenek tüneli durdurmalı, ikonu kaldırmamalıdır (MUST NOT).
+
+#### Scenario: Bağlantı kesilir ve yeniden kurulur
+- **WHEN** kullanıcı "Bağlantıyı kes" seçeneğine tıklar
+- **THEN** tünel izin penceresi çıkmadan durur, ikon kalır ve "Kapalı" gösterir
+- **AND** menüde "Yeniden bağlan" seçeneği görünür
+
+#### Scenario: Bağlantı kesilemez
+- **WHEN** tünel durdurulamaz
+- **THEN** nedeni gösterilir ve durum gerçek hâliyle görünür
+
+### Requirement: Menüdeki kablo
+Menü, tünelin durumunu bir kablo ve fişle göstermelidir (SHALL). Kabloyla yapılan her işlem menüde yazılı bir seçenek olarak da bulunmalıdır (SHALL).
+
+#### Scenario: Fişe veya diske tıklanır
+- **WHEN** kullanıcı fişe veya diske bir kez tıklar
+- **THEN** fiş takılıysa "Bağlantıyı kes", değilse "Yeniden bağlan" seçilmiş gibi davranılır
+
+#### Scenario: Fiş çekilir
+- **WHEN** tünel açıkken kullanıcı fişi çekip dışarıda bırakır
+- **THEN** "Bağlantıyı kes" seçilmiş gibi tünel durur ve ikon kalır
+
+#### Scenario: Fiş geri takılır
+- **WHEN** tünel bağlıyken kullanıcı fişi çeker ve bırakmadan geri takar
+- **THEN** tünel çalışmaya devam eder
+
+#### Scenario: Boştaki fiş takılır
+- **WHEN** tünel kapalı veya duraklatılmışken kullanıcı fişi takar
+- **THEN** "Yeniden bağlan" seçilmiş gibi tünel başlar
+
+#### Scenario: Ekran okuyucu kullanılır
+- **WHEN** ekran okuyucu veya yüksek karşıtlık açıkken kullanıcı ikona tıklar
+- **THEN** aynı seçenekler Windows'un kendi menüsünde açılır
+
 ### Requirement: Başlangıçta açma seçeneği
 Menüdeki "Başlangıçta aç" seçeneği, bilgisayar açılıp kullanıcı oturum açtığında tünelin ve ikonun kendiliğinden başlayıp başlamayacağını belirlemelidir (SHALL). İlk kurulumdan sonra açık olmalıdır (SHALL).
 

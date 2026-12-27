@@ -135,7 +135,16 @@ Pencereli kurulumda yetkili süreç kendi pencerelerini doğrudan gösterir. Se�
 
 `fyne.io/systray` v1.12.2 kullanılır. Bu sürüm 2026-12-27'de `CGO_ENABLED=0 GOOS=windows` ile derlendi, yani Linux'tan çapraz derleme bozulmaz. Explorer yeniden başladığında ikonu geri ekler.
 
-- **Alternatif, `Shell_NotifyIcon` çağrılarını kendimiz yazmak:** Bağımlılık eklemez, ama menü ve pencere döngüsünü de üstlenmemiz gerekir.
+- **Alternatif, `Shell_NotifyIcon` çağrılarını kendimiz yazmak:** Bağımlılık eklemez, ama ikonun yaşam döngüsünü de üstlenmemiz gerekir.
+
+Kütüphane yalnızca ikonu gösterir. Menü, kullanıcının 2026-12-27'deki isteğiyle wirecord'un kendi çizdiği bir paneldir ve web sitesindeki kablo, fiş ve diski kullanır.
+
+- Panel ve kablo hareketi `panel.go`, `cable.go` ve `drawing.go` içindedir, Windows'a bağlı değildir ve Linux'ta test edilir. `window_windows.go` yalnızca saydam pencereyi, fareyi ve klavyeyi bağlar.
+- Fişe veya diske tek tık bağlantıyı keser ya da kurar, fişi çekip takmak da aynı işi yapar. Bunun için "Bağlantıyı kes" seçeneği eklendi: tüneli `down` ile durdurur, ama "Kapat"tan farklı olarak ikonu bırakır. Yoksa kullanıcı aynı yerden yeniden bağlanamazdı.
+- Fiş çekilince değil, dışarıda bırakılınca bağlantı kesilir. Geri takılırsa bir şey olmaz, bağlantı yokken geri takılırsa yeniden bağlanır.
+- Ekran okuyucu veya yüksek karşıtlık açıkken panel yerine Windows'un kendi menüsü açılır. Windows'ta animasyonlar kapalıysa panel hareketsizdir.
+- Yazılar için `golang.org/x/image` ve web sitesinin iki fontu (SIL OFL 1.1) eklenir. Fontlar yalnızca Latin harflerini içerir, toplam 86 KB.
+- **Alternatif, WebView2:** Site koduyla aynı sahne kullanılabilirdi, ama bellek kullanımı artar ve ayrı bir çalışma ortamı gerekir.
 
 ### 9. Kısayol ve sürüm farkı
 

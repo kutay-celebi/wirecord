@@ -34,9 +34,10 @@ func openTray(signedIn bool) func(*app) error {
 			}
 		}
 		labels := tray.Labels{
-			Reconnect: a.lang.Text(i18n.TrayReconnect),
-			Autostart: a.lang.Text(i18n.TrayAutostart),
-			Close:     a.lang.Text(i18n.TrayClose),
+			Reconnect:  a.lang.Text(i18n.TrayReconnect),
+			Disconnect: a.lang.Text(i18n.TrayDisconnect),
+			Autostart:  a.lang.Text(i18n.TrayAutostart),
+			Close:      a.lang.Text(i18n.TrayClose),
 		}
 		events := make(chan tray.Event, 8)
 		return a.runTray(labels, events, func(show func(tray.Look)) {
@@ -117,6 +118,8 @@ func (t *trayApp) handle(event tray.Event) (quit bool) {
 	switch event {
 	case tray.Reconnect:
 		t.connect(false)
+	case tray.Disconnect:
+		t.work(i18n.TrayStopping, t.stop)
 	case tray.Opened:
 		if t.refresh(); t.look.State != tray.Connected {
 			t.connect(false)
@@ -128,17 +131,18 @@ func (t *trayApp) handle(event tray.Event) (quit bool) {
 		}
 		t.work(i18n.TraySaving, func() error { return t.asAdministrator(name) })
 	case tray.Close:
-		closed := t.work(i18n.TrayClosing, func() error {
-			if err := down(t.app); !errors.Is(err, errNotInstalled) {
-				return err
-			}
-			return nil // There is no tunnel to stop.
-		})
-		return closed && !t.openedAgain()
+		return t.work(i18n.TrayClosing, t.stop) && !t.openedAgain()
 	case tray.Quit:
 		return true
 	}
 	return false
+}
+
+func (t *trayApp) stop() error {
+	if err := down(t.app); !errors.Is(err, errNotInstalled) {
+		return err
+	}
+	return nil // There is no tunnel to stop.
 }
 
 // openedAgain connects when the user has opened wirecord while it was closing.
@@ -184,6 +188,7 @@ func (t *trayApp) refresh() {
 	service, err := t.ownService()
 	switch {
 	case err == nil && service.Running:
+		look.Disconnect = true
 		if !t.known || time.Since(t.checkedAt) >= checkInterval {
 			t.startCheck()
 		}

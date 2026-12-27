@@ -145,8 +145,10 @@ const (
 	TrayChecking     Key = "tray.checking"
 	TrayConnecting   Key = "tray.connecting"
 	TrayClosing      Key = "tray.closing"
+	TrayStopping     Key = "tray.stopping"
 	TraySaving       Key = "tray.saving"
 	TrayReconnect    Key = "tray.reconnect"
+	TrayDisconnect   Key = "tray.disconnect"
 	TrayAutostart    Key = "tray.autostart"
 	TrayClose        Key = "tray.close"
 	TrayStillOpen    Key = "error.tray_open"
@@ -285,8 +287,10 @@ var messages = map[Lang]map[Key]string{
 		TrayChecking:     "Checking the connection",
 		TrayConnecting:   "Connecting",
 		TrayClosing:      "Closing",
+		TrayStopping:     "Disconnecting",
 		TraySaving:       "Saving",
 		TrayReconnect:    "Reconnect",
+		TrayDisconnect:   "Disconnect",
 		TrayAutostart:    "Open at startup",
 		TrayClose:        "Close",
 		OpenFromStart:    "wirecord is set up, but its icon could not be opened from this account. Open wirecord from the Start menu.",
@@ -423,8 +427,10 @@ var messages = map[Lang]map[Key]string{
 		TrayChecking:     "Bağlantı kontrol ediliyor",
 		TrayConnecting:   "Bağlanıyor",
 		TrayClosing:      "Kapatılıyor",
+		TrayStopping:     "Bağlantı kesiliyor",
 		TraySaving:       "Kaydediliyor",
 		TrayReconnect:    "Yeniden bağlan",
+		TrayDisconnect:   "Bağlantıyı kes",
 		TrayAutostart:    "Başlangıçta aç",
 		TrayClose:        "Kapat",
 		OpenFromStart:    "wirecord kuruldu, ama ikonu bu hesaptan açılamadı. wirecord'u Başlat menüsünden açın.",

@@ -21,13 +21,16 @@ If setup stops halfway, open wirecord again. It continues where it left off. Bef
 
 ## Usage
 
-The icon next to the clock shows the state of the tunnel: connected, no connection, paused, off or busy. Point at the icon to read the state. Its menu has these options:
+The icon next to the clock shows the state of the tunnel: connected, no connection, paused, off or busy. Point at the icon to read the state. Click it to open a menu with these options:
 
 | Option              | What it does                                                         |
 | ------------------- | -------------------------------------------------------------------- |
 | **Reconnect**       | Starts the tunnel again. Shown only while the tunnel is not working  |
+| **Disconnect**      | Stops the tunnel, the icon stays. Shown only while the tunnel is on  |
 | **Open at startup** | Sets whether wirecord opens with the computer. It is on at first     |
 | **Close**           | Stops the tunnel and removes the icon                                |
+
+The cable in the menu also turns the connection off and on. Click the plug or the disk, or pull the plug out and put it back.
 
 You can open wirecord again from the Start menu, and the tunnel starts with it. If **Open at startup** is on, wirecord also opens by itself after a restart.
 

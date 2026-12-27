@@ -60,7 +60,8 @@ func (s *shownTray) wait(d time.Duration) {
 func (s *shownTray) expect(state tray.State, status i18n.Key) {
 	s.t.Helper()
 	reconnect := state == tray.Off || state == tray.Paused || state == tray.NoConnection
-	if s.look.State != state || s.look.Status != text(status) || s.look.Reconnect != reconnect || s.look.Locked {
+	disconnect := state == tray.Connected || state == tray.NoConnection
+	if s.look.State != state || s.look.Disconnect != disconnect || s.look.Status != text(status) || s.look.Reconnect != reconnect || s.look.Locked {
 		s.t.Errorf("the icon shows %+v, want %s", s.look, text(status))
 	}
 }
@@ -177,6 +178,31 @@ func TestTrayCloseStopsTheTunnel(t *testing.T) {
 		s.send(tray.Close)
 		if s.closed || len(s.dialogs.fails) != 1 {
 			t.Errorf("closed %t, failures %q", s.closed, s.dialogs.fails)
+		}
+		s.expect(tray.Connected, i18n.TrayConnected)
+		s.send(tray.Quit)
+	})
+}
+
+func TestTrayDisconnect(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		c := withDaemon(t, true)
+		s := startTray(t, c, tray.Command)
+		s.send(tray.Disconnect)
+		if s.closed || c.service.Running {
+			t.Errorf("closed %t, running %t", s.closed, c.service.Running)
+		}
+		s.expect(tray.Off, i18n.TrayOff)
+		s.wait(2 * checkInterval)
+		s.expect(tray.Off, i18n.TrayOff)
+
+		s.send(tray.Reconnect)
+		s.expect(tray.Connected, i18n.TrayConnected)
+
+		c.locked = true
+		s.send(tray.Disconnect)
+		if len(s.dialogs.fails) != 1 {
+			t.Errorf("failures %q", s.dialogs.fails)
 		}
 		s.expect(tray.Connected, i18n.TrayConnected)
 		s.send(tray.Quit)

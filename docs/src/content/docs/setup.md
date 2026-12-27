@@ -21,13 +21,16 @@ Kurulum yarıda kalırsa wirecord'u tekrar aç, kaldığı yerden devam eder. Wi
 
 ## Kullanım
 
-Saatin yanındaki ikon tünelin durumunu gösterir: bağlı, bağlantı yok, duraklatıldı, kapalı veya işlem sürüyor. Durumu yazıyla görmek için ikonun üzerine gel. Menüsünde şunlar var:
+Saatin yanındaki ikon tünelin durumunu gösterir: bağlı, bağlantı yok, duraklatıldı, kapalı veya işlem sürüyor. Durumu yazıyla görmek için ikonun üzerine gel. İkona tıklayınca açılan menüde şunlar var:
 
 | Seçenek            | Ne yapar?                                                                       |
 | ------------------ | ------------------------------------------------------------------------------- |
 | **Yeniden bağlan** | Tüneli yeniden başlatır. Yalnızca tünel çalışmıyorken görünür                   |
+| **Bağlantıyı kes** | Tüneli durdurur, ikon kalır. Yalnızca tünel açıkken görünür                        |
 | **Başlangıçta aç** | wirecord'un bilgisayarla birlikte açılıp açılmayacağını belirler. Açık gelir    |
 | **Kapat**          | Tüneli durdurur ve ikonu kaldırır                                               |
+
+Bağlantıyı menüdeki kabloyla da açıp kapatabilirsin. Fişe veya diske tıkla ya da fişi tutup çek, sonra geri tak.
 
 Kapattığın wirecord'u Başlat menüsünden yeniden açabilirsin, tünel de onunla başlar. **Başlangıçta aç** işaretliyse bilgisayar yeniden başladığında kendiliğinden de açılır.
 
