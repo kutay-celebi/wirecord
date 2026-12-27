@@ -34,12 +34,13 @@ If it prints `True`, the files match. If it prints `False`, don't open the file.
 
 ## Usage
 
-The icon next to the clock shows whether the tunnel is connected, has no connection, is paused, off or busy. Point at it to read the state in words. Click it to open the menu:
+The icon next to the clock shows whether the tunnel is connected, has no connection, is paused, off or busy. Point at it to read the state in words. Click it to open the menu. Your version is at the top, next to the name wirecord:
 
 | Option              | What it does                                                         |
 | ------------------- | -------------------------------------------------------------------- |
 | **Reconnect**       | Starts the tunnel again. Shown only while the tunnel is not working  |
 | **Disconnect**      | Stops the tunnel but keeps the icon. Shown only while the tunnel is on  |
+| **Get version 0.2.0** | Opens the download page. Shown only when there is a new version, with its number |
 | **Open at startup** | Sets whether wirecord opens with the computer. It is on at first     |
 | **Close**           | Stops the tunnel and removes the icon                                |
 
@@ -51,7 +52,11 @@ If something doesn't work, see [Troubleshooting](../troubleshooting/). If you pr
 
 ## Updating
 
+Once a day, wirecord checks whether a new version is out. If there is one, you get a single notification and a download option in the menu. The notification stays on the screen until you close it. wirecord never downloads or installs it by itself, so you decide when to update.
+
 Download the [new version](https://github.com/kutay-celebi/wirecord/releases/latest), double-click `wirecord.exe` and confirm that it should replace the old one. You keep your WARP account and settings.
+
+Before you confirm, wirecord shows both versions, so you notice if you opened an older file by mistake.
 
 ## Removal
 

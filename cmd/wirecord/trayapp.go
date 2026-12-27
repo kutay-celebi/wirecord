@@ -34,6 +34,7 @@ func openTray(signedIn bool) func(*app) error {
 			}
 		}
 		labels := tray.Labels{
+			Version:    version,
 			Reconnect:  a.lang.Text(i18n.TrayReconnect),
 			Disconnect: a.lang.Text(i18n.TrayDisconnect),
 			Autostart:  a.lang.Text(i18n.TrayAutostart),
@@ -42,7 +43,7 @@ func openTray(signedIn bool) func(*app) error {
 		events := make(chan tray.Event, 8)
 		return a.runTray(labels, events, func(show func(tray.Look)) {
 			a.view = trayView{a.view}
-			t := &trayApp{app: a, show: show, events: events, checks: make(chan checked, 1)}
+			t := &trayApp{app: a, show: show, events: events, checks: make(chan checked, 1), updates: newUpdates()}
 			t.run(signedIn)
 		})
 	}
@@ -82,6 +83,8 @@ type trayApp struct {
 	// flush is set until a tunnel that was on before the app has connected. A
 	// program can have cached a wrong address before the service started.
 	flush bool
+
+	updates updates
 }
 
 // run returns when the icon should go.
@@ -99,8 +102,11 @@ func (t *trayApp) run(signedIn bool) {
 		select {
 		case <-ticker.C:
 			t.refresh()
+			t.searchUpdate()
 		case result := <-t.checks:
 			t.finishCheck(result)
+		case found := <-t.updates.found:
+			t.finishSearch(found)
 		case event := <-t.events:
 			if t.handle(event) {
 				// The check runs from the installed copy, which setup and remove
@@ -130,6 +136,8 @@ func (t *trayApp) handle(event tray.Event) (quit bool) {
 			name = "autostart-off"
 		}
 		t.work(i18n.TraySaving, func() error { return t.asAdministrator(name) })
+	case tray.Update:
+		t.openDownloads()
 	case tray.Close:
 		return t.work(i18n.TrayClosing, t.stop) && !t.openedAgain()
 	case tray.Quit:
@@ -214,6 +222,7 @@ func (t *trayApp) refresh() {
 }
 
 func (t *trayApp) set(look tray.Look) {
+	look.Update = t.updateLabel()
 	if look != t.look {
 		t.look = look
 		t.show(look)

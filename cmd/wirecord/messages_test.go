@@ -66,6 +66,7 @@ func TestErrorsHaveTheirOwnMessages(t *testing.T) {
 			&probe.RunError{Path: `C:\x`, Err: errors.New("missing")},
 			&wiresock.UninstallError{Code: 1},
 			&stepError{i18n.StepAccount, warp.ErrTermsDeclined},
+			&pageError{errors.New("no browser")},
 			errNotInstalled,
 			daemon.ErrSilent,
 			store.ErrLocked,

@@ -31,6 +31,12 @@ Tünel açıkken DNS sorguları WARP'tan geçer. Bağlandığın ağda WARP'a ul
 
 Kontrol sırasında `cloudflare.com` ve `discord.com` adreslerine kısa istekler gider.
 
+## Yeni sürüm kontrolü
+
+İkon açıkken wirecord günde bir kez `github.com` adresindeki sürüm sayfasına bakar. İstekte seninle, bilgisayarınla veya kullandığın sürümle ilgili bir bilgi olmaz. Sayfaya ulaşamazsa bir şey göstermez, bir saat sonra yeniden dener. `.\wirecord doctor` da aynı sayfaya bakar ve sonucu yazar.
+
+Bildirimi istemiyorsan Windows'un bildirim ayarlarından kapatabilirsin, yeni sürüm menüde yine görünür. Kendi derlediğin wirecord'un sürüm numarası olmadığı için bu kontrolü yapmaz.
+
 ## DNS kuralı
 
 Tünel açıkken wirecord, Windows'a yalnızca Discord adlarını Cloudflare'a (`1.1.1.1`) sormasını söyler. Böylece bilgisayarın iki ağa birden bağlı olsa da Discord doğru adresi bulur. Tünel kapanınca bu kural silinir. Ağ bağdaştırıcılarının DNS ayarlarına dokunulmaz.
@@ -63,7 +69,7 @@ Görev Yöneticisi'ndeki başlangıç uygulamalarında da `wirecord` adını gö
 | `1` | İşlem başarısız      |
 | `2` | Komut yanlış yazılmış |
 
-`status` yalnızca Discord WARP üzerinden bağlanabiliyorsa `0` döndürür. `doctor` ise yalnızca hiç sorun bulmazsa `0` döndürür.
+`status` yalnızca Discord WARP üzerinden bağlanabiliyorsa `0` döndürür. `doctor` ise yalnızca hiç sorun bulmazsa `0` döndürür, yeni bir sürüm çıkmış olması sorun sayılmaz.
 
 ## Dil ve sürüm
 

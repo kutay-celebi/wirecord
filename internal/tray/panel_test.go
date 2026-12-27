@@ -122,6 +122,66 @@ func TestPanelRows(t *testing.T) {
 	p.expect(Reconnect)
 }
 
+func TestPanelOffersANewVersion(t *testing.T) {
+	const offer = "Get version 0.2.0"
+	paused := Look{State: Paused, Status: i18n.Turkish.Text(i18n.TrayPaused), Autostart: true, Reconnect: true}
+	for name, look := range map[string]Look{"on": on, "off": off, "no answer": noAnswer, "paused": paused, "busy": busy} {
+		p := openPanel(t, look)
+		without, i := p.height(), p.row(Update)
+		if p.rowAt(p.middle(Update)) == i {
+			t.Errorf("%s: an offer without a new version", name)
+		}
+		look.Update = offer
+		p.setLook(look)
+		p.wait()
+		if p.rows[i].label != offer || p.rowAt(p.middle(Update)) != i || p.height() != without+rowHeight {
+			t.Errorf("%s: the offer is %+v at a height of %v", name, p.rows[i], p.height())
+		}
+		if p.height() > windowHeight-2*margin {
+			t.Errorf("%s: the panel is higher than its window", name)
+		}
+		scene := p.scene
+		p.choose(Update)
+		if look.Locked {
+			p.expect()
+			continue
+		}
+		p.expect(Update)
+		p.choose(Update)
+		p.expect() // The panel closes, so nobody can open the page twice.
+		p.wait()
+		if !p.gone() || p.scene != scene {
+			t.Errorf("%s: gone %t, scene %v instead of %v", name, p.gone(), p.scene, scene)
+		}
+		p.setLook(look)
+		p.open(windowWidth/2, false, false)
+		p.wait()
+		p.choose(Close)
+		p.expect(Close)
+	}
+}
+
+func TestPanelKeepsTheOfferWhileTheAppWorks(t *testing.T) {
+	look, working := on, busy
+	look.Update, working.Update = "Get version 0.2.0", "Get version 0.2.0"
+	p := openPanel(t, look)
+	height := p.height()
+	p.choose(Disconnect)
+	p.setLook(working)
+	p.wait()
+	if p.height() != height || !p.rows[p.row(Update)].shown {
+		t.Error("the rows move while the app works")
+	}
+
+	p = openPanel(t, look)
+	p.move(p.in(p.middle(Update)))
+	p.setLook(on) // The version was taken back.
+	p.wait()
+	if p.selected != -1 || p.rows[p.row(Update)].shown {
+		t.Errorf("row %d is selected", p.selected)
+	}
+}
+
 // The rows to connect and disconnect are at the same place, so the pointer can
 // stay there.
 func TestRowTurnsTheTunnelOffAndOn(t *testing.T) {
@@ -334,10 +394,36 @@ func TestTextsFit(t *testing.T) {
 				}
 			}
 		}
-		for _, key := range []i18n.Key{i18n.TrayReconnect, i18n.TrayDisconnect, i18n.TrayAutostart, i18n.TrayClose} {
-			if p.canvas.width(rowStyle, lang.Text(key)) > room-50 {
-				t.Errorf("%q does not fit", lang.Text(key))
+		for _, label := range []string{
+			lang.Text(i18n.TrayReconnect), lang.Text(i18n.TrayDisconnect), lang.Text(i18n.TrayAutostart),
+			lang.Text(i18n.TrayClose),
+		} {
+			if p.canvas.width(rowStyle, label) > room-50 {
+				t.Errorf("%q does not fit", label)
 			}
+		}
+		if label := lang.Text(i18n.TrayUpdate, "10.20.30"); downloadRoom+p.canvas.width(rowStyle, label) > room {
+			t.Errorf("%q does not fit", label)
+		}
+	}
+}
+
+func TestVersionFits(t *testing.T) {
+	for _, version := range []string{"dev", "0.1.0", "10.20.30", "10.20.30-rc.1"} {
+		p := newPanel(Labels{Version: version}, 1, nil)
+		// The disk begins on the right, at the height of the text.
+		edge := disk.x - math.Sqrt(diskRadius*diskRadius-(disk.y-32)*(disk.y-32))
+		if right := p.versionLeft() + p.canvas.width(detailStyle, version); right > edge {
+			t.Errorf("%s ends at %v", version, right)
+		}
+		draw := func(version string) []uint8 {
+			p.version = version
+			p.open(windowWidth/2, false, true)
+			p.draw()
+			return slices.Clone(p.canvas.image.Pix)
+		}
+		if slices.Equal(draw(version), draw("")) {
+			t.Errorf("%s is not visible", version)
 		}
 	}
 }
@@ -364,6 +450,22 @@ func TestDrawing(t *testing.T) {
 		if got != want.color {
 			t.Errorf("%s: %v", name, got)
 		}
+	}
+	edge := func(event Event) [4]uint8 {
+		p.draw()
+		return pixel(point{padding + 2, p.rowTop(p.row(event)) + rowHeight/2})
+	}
+	look := on
+	look.Update = "Get version 0.2.0"
+	p.setLook(look)
+	p.wait()
+	if got := edge(Update); got != [4]uint8{red.R, red.G, red.B, 255} {
+		t.Errorf("no icon at the new version: %v", got)
+	}
+	p.move(p.in(p.middle(Update)))
+	p.wait()
+	if got := edge(Update); got != [4]uint8{red.R, red.G, red.B, 255} {
+		t.Errorf("no icon under the pointer: %v", got)
 	}
 	p.close()
 	p.wait()

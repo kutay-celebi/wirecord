@@ -9,6 +9,7 @@ import (
 	"wirecord/internal/elevate"
 	"wirecord/internal/i18n"
 	"wirecord/internal/probe"
+	"wirecord/internal/release"
 	"wirecord/internal/store"
 	"wirecord/internal/tray"
 	"wirecord/internal/warp"
@@ -30,6 +31,7 @@ func explain(lang i18n.Lang, err error) string {
 		check     *probe.RunError
 		step      *stepError
 		ended     *endedError
+		page      *pageError
 	)
 	switch {
 	case errors.As(err, &step):
@@ -92,6 +94,8 @@ func explain(lang i18n.Lang, err error) string {
 		return lang.Text(i18n.DiscordUnreachable)
 	case errors.As(err, &check):
 		return lang.Text(i18n.CheckFailed, check.Err)
+	case errors.As(err, &page):
+		return lang.Text(i18n.PageNotOpened, release.Page)
 	}
 	return err.Error()
 }

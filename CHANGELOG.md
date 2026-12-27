@@ -13,5 +13,6 @@ Her sürümde wirecord kullanırken fark edeceğin değişiklikler. Sürüm numa
 - Bütün kurulumun tek pencerede geçmesi. Hangi adımda olduğunu, neyin indirilip kurulduğunu ve soruları aynı yerde görürsün.
 - Bilgisayar aynı anda iki ağa bağlıyken de Discord'un doğru adresi bulması.
 - WARP'a ulaşılamayan ağlarda tüneli duraklatıp sonra yeniden deneyen otomatik koruma.
+- Yeni bir sürüm çıktığında bir kez gösterilen, sen kapatana kadar ekranda kalan bildirim ve menüye eklenen indirme seçeneği.
 - Windows'un yüklü uygulamalar listesinden kaldırma.
 - Terminal komutları: `setup`, `up`, `down`, `status`, `doctor`, `remove` ve `version`.

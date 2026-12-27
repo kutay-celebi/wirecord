@@ -24,6 +24,7 @@ var (
 	translateMessage     = user32.NewProc("TranslateMessage")
 	dispatchMessage      = user32.NewProc("DispatchMessageW")
 	postMessage          = user32.NewProc("PostMessageW")
+	sendMessage          = user32.NewProc("SendMessageW")
 	showWindow           = user32.NewProc("ShowWindow")
 	setForegroundWindow  = user32.NewProc("SetForegroundWindow")
 	setTimer             = user32.NewProc("SetTimer")
@@ -49,6 +50,7 @@ var (
 const (
 	wmActivate      = 0x0006
 	wmClose         = 0x0010
+	wmEndSession    = 0x0016
 	wmSetCursor     = 0x0020
 	wmKeyDown       = 0x0100
 	wmTimer         = 0x0113
@@ -59,9 +61,9 @@ const (
 	wmMouseLeave    = 0x02A3
 
 	// Messages from other threads.
-	wmOpen   = 0x8000 + 1
-	wmLook   = 0x8000 + 2
-	wmFinish = 0x8000 + 3
+	wmLook   = 0x8000 + 1
+	wmFinish = 0x8000 + 2
+	wmIcon   = 0x8000 + 5 // From the icon.
 
 	// The timer can be as fast as Windows allows, which is about 60 times a
 	// second.
@@ -70,8 +72,8 @@ const (
 	// reopenTime is how long a click on the icon can take. Pressing the button
 	// already closes the panel, and releasing it must not open it again.
 	reopenTime = 300 * time.Millisecond
-	// finishTime is a little longer than the panel needs to close.
-	finishTime = 400 * time.Millisecond
+	// finishTime is longer than the panel and the icon need to go.
+	finishTime = time.Second
 	// gap is the distance to the icon and to the edge of the screen in units of
 	// the design.
 	gap = 10
@@ -91,16 +93,19 @@ type (
 	}
 )
 
-// window shows the panel at the icon. Everything about the panel happens on
-// the thread that made the window.
+// window shows the icon and its panel. Everything about them happens on the
+// thread that made the window.
 type window struct {
 	labels Labels
 	events chan<- Event
 	handle uintptr
-	done   chan struct{} // Closed when the panel is gone for good.
+	done   chan struct{} // Closed when the panel and the icon are gone for good.
 
 	mu   sync.Mutex
 	look Look
+
+	icon           trayIcon
+	taskbarCreated uint32 // The message of a taskbar that has just started.
 
 	panel     *panel
 	visible   bool
@@ -113,8 +118,10 @@ type window struct {
 
 func openWindow(labels Labels, events chan<- Event) (*window, error) {
 	const toolWindow, topmost = 0x80, 0x8
-	w := &window{labels: labels, events: events, done: make(chan struct{})}
-	err := startWindow("wirecord-panel", toolWindow|topmost, 0, w.handleMessage, func(handle uintptr) { w.handle = handle })
+	w := &window{labels: labels, events: events, done: make(chan struct{}), taskbarCreated: taskbarCreated()}
+	err := startWindow("wirecord-panel", toolWindow|topmost, 0, w.handleMessage, func(handle uintptr) {
+		w.handle, w.icon.window = handle, handle
+	})
 	return w, err
 }
 
@@ -154,17 +161,11 @@ func createWindow(className string, extendedStyle, style uintptr,
 	if err != nil {
 		return 0, err
 	}
-	// The name that winres/winres.json gives the icon of the program.
-	iconName, err := windows.UTF16PtrFromString("APP")
-	if err != nil {
-		return 0, err
-	}
 	title, err := windows.UTF16PtrFromString("wirecord")
 	if err != nil {
 		return 0, err
 	}
 	instance, _, _ := getModuleHandle.Call(0)
-	icon, _, _ := loadIcon.Call(instance, uintptr(unsafe.Pointer(iconName)))
 	class := struct {
 		size, style                        uint32
 		procedure                          uintptr
@@ -172,7 +173,7 @@ func createWindow(className string, extendedStyle, style uintptr,
 		instance, icon, cursor, background uintptr
 		menu, name                         *uint16
 		smallIcon                          uintptr
-	}{procedure: windows.NewCallback(procedure), instance: instance, icon: icon, name: name}
+	}{procedure: windows.NewCallback(procedure), instance: instance, icon: programIcon(), name: name}
 	class.size = uint32(unsafe.Sizeof(class))
 	if atom, _, err := registerClassEx.Call(uintptr(unsafe.Pointer(&class))); atom == 0 {
 		return 0, err
@@ -185,19 +186,29 @@ func createWindow(className string, extendedStyle, style uintptr,
 	return handle, nil
 }
 
+// programIcon is the large icon of wirecord.exe.
+func programIcon() uintptr {
+	// The name that winres/winres.json gives it.
+	name, err := windows.UTF16PtrFromString("APP")
+	if err != nil {
+		return 0
+	}
+	instance, _, _ := getModuleHandle.Call(0)
+	icon, _, _ := loadIcon.Call(instance, uintptr(unsafe.Pointer(name)))
+	return icon
+}
+
 // Called from other threads
 
-func (w *window) setLook(look Look) {
+func (w *window) show(look Look) {
 	w.mu.Lock()
 	w.look = look
 	w.mu.Unlock()
 	w.post(wmLook)
 }
 
-// toggle opens or closes the panel after a click on the icon.
-func (w *window) toggle() { w.post(wmOpen) }
-
-// finish closes the panel for good and waits until it is gone.
+// finish closes the panel and removes the icon for good, and waits until they
+// are gone.
 func (w *window) finish() {
 	w.post(wmFinish)
 	select {
@@ -212,10 +223,21 @@ func (w *window) post(message uintptr) { _, _, _ = postMessage.Call(w.handle, me
 
 func (w *window) handleMessage(handle uintptr, message uint32, wParam, lParam uintptr) uintptr {
 	switch message {
-	case wmOpen:
-		w.clicked()
+	case w.taskbarCreated:
+		w.icon.put()
+		return 0
+	case wmIcon:
+		if lParam == iconClicked || lParam == iconRightClicked {
+			w.clicked()
+		}
+		return 0
+	case wmEndSession:
+		if wParam != 0 {
+			w.end()
+		}
 		return 0
 	case wmLook:
+		w.icon.show(w.currentLook())
 		if w.panel != nil {
 			w.panel.setLook(w.currentLook())
 			w.update()
@@ -227,6 +249,11 @@ func (w *window) handleMessage(handle uintptr, message uint32, wParam, lParam ui
 			w.panel.close()
 		}
 		w.update()
+		return 0
+	}
+	if message == wmClose && !w.visible {
+		// Something outside of wirecord asks the program to end.
+		w.end()
 		return 0
 	}
 	if !w.visible {
@@ -302,7 +329,7 @@ func (w *window) clicked() {
 func (w *window) open() {
 	cursor, free, scale := screenAtCursor()
 	if w.panel == nil {
-		w.panel = newPanel(w.labels, scale, func(event Event) { go func() { w.events <- event }() })
+		w.panel = newPanel(w.labels, scale, w.send)
 	} else if w.panel.canvas.scale != scale {
 		w.panel.canvas = newCanvas(windowWidth, windowHeight, scale)
 	}
@@ -379,7 +406,11 @@ func (w *window) update() {
 	}
 }
 
+// send must not wait, because the app can wait for this thread.
+func (w *window) send(event Event) { go func() { w.events <- event }() }
+
 func (w *window) end() {
+	w.icon.remove()
 	select {
 	case <-w.done:
 	default:
@@ -459,6 +490,7 @@ func (w *window) showMenu() {
 	if look.Locked {
 		flags = disabled
 	}
+	add(0, disabled, "wirecord "+w.labels.Version)
 	add(0, disabled, look.Status)
 	add(0, separator, "")
 	if look.Reconnect {
@@ -466,6 +498,9 @@ func (w *window) showMenu() {
 	}
 	if look.Disconnect {
 		add(uintptr(Disconnect)+1, flags, w.labels.Disconnect)
+	}
+	if look.Update != "" {
+		add(uintptr(Update)+1, flags, look.Update)
 	}
 	if look.Autostart {
 		add(uintptr(ToggleAutostart)+1, flags|checked, w.labels.Autostart)
@@ -480,6 +515,6 @@ func (w *window) showMenu() {
 	_, _, _ = setForegroundWindow.Call(w.handle)
 	choice, _, _ := trackPopupMenu.Call(menu, above|returnChoice, uintptr(cursor.x), uintptr(cursor.y), 0, w.handle, 0)
 	if choice != 0 {
-		go func() { w.events <- Event(choice - 1) }()
+		w.send(Event(choice - 1))
 	}
 }

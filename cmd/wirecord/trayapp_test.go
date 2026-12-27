@@ -23,15 +23,18 @@ type shownTray struct {
 	shown   bool
 	closed  bool
 	code    int
+
+	computer *fakeComputer
+	labels   tray.Labels
 }
 
 // startTray must run in a synctest bubble, and the app must be closed there.
 func startTray(t *testing.T, c *fakeComputer, command string, answers ...bool) *shownTray {
-	s := &shownTray{t: t, dialogs: &fakeDialogs{answers: answers}}
+	s := &shownTray{t: t, computer: c, dialogs: &fakeDialogs{answers: answers}}
 	a := newApp(i18n.English, input(""), nil, nil, c)
 	a.dialogs = s.dialogs
-	a.runTray = func(_ tray.Labels, events chan tray.Event, work func(func(tray.Look))) error {
-		s.events, s.shown = events, true
+	a.runTray = func(labels tray.Labels, events chan tray.Event, work func(func(tray.Look))) error {
+		s.labels, s.events, s.shown = labels, events, true
 		work(func(look tray.Look) {
 			s.look = look
 			s.looks = append(s.looks, look.State)

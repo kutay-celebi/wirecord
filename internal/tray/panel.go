@@ -2,6 +2,7 @@ package tray
 
 import (
 	"math"
+	"slices"
 	"strings"
 )
 
@@ -20,9 +21,12 @@ const (
 	rowHeight    = 40
 	rowsMargin   = 9
 
+	downloadRadius = 9.0
+	downloadRoom   = 2*downloadRadius + 9
+
 	windowWidth = panelWidth + 2*margin
-	// The fourth row is never there together with details.
-	windowHeight = headerHeight + detailLines*detailLine + 2*rowsMargin + 3*rowHeight + 2*margin
+	// The fifth row is never there together with details.
+	windowHeight = headerHeight + detailLines*detailLine + 2*rowsMargin + 4*rowHeight + 2*margin
 )
 
 // The disk and the wire of the logo, whose drawing is 512 units wide.
@@ -75,11 +79,12 @@ type row struct {
 // panel is the menu without its window. Times are in seconds and points are in
 // units of the design, from the upper left corner of the window.
 type panel struct {
-	send   func(Event)
-	canvas *canvas
-	still  bool // The user does not want animations.
-	below  bool // The icon is above the panel.
-	icon   float64
+	send    func(Event)
+	version string
+	canvas  *canvas
+	still   bool // The user does not want animations.
+	below   bool // The icon is above the panel.
+	icon    float64
 
 	look   Look
 	scene  scene
@@ -114,11 +119,13 @@ type panel struct {
 
 func newPanel(labels Labels, scale float64, send func(Event)) *panel {
 	p := &panel{
-		send:   send,
-		canvas: newCanvas(windowWidth, windowHeight, scale),
+		send:    send,
+		version: labels.Version,
+		canvas:  newCanvas(windowWidth, windowHeight, scale),
 		rows: []row{
 			{event: Reconnect, label: labels.Reconnect},
 			{event: Disconnect, label: labels.Disconnect},
+			{event: Update},
 			{event: ToggleAutostart, label: labels.Autostart, shown: true, height: 1},
 			{event: Close, label: labels.Close, shown: true, height: 1},
 		},
@@ -182,12 +189,24 @@ func (p *panel) setLook(look Look) {
 	if look.Locked {
 		p.letGo()
 	}
+	p.offerUpdate(look.Update)
 	if !look.Locked {
 		p.offer(look)
 	}
 	p.setScene()
 	if p.still {
 		p.finish()
+	}
+}
+
+// offerUpdate keeps the text of a row that is going away.
+func (p *panel) offerUpdate(label string) {
+	i := slices.IndexFunc(p.rows, func(r row) bool { return r.event == Update })
+	p.rows[i].shown = label != ""
+	if label != "" {
+		p.rows[i].label = label
+	} else if p.selected == i {
+		p.selected = -1
 	}
 }
 
@@ -223,6 +242,12 @@ func (p *panel) ready() bool { return !p.closed && !p.sent && !p.look.Locked }
 
 func (p *panel) choose(event Event) {
 	if !p.ready() {
+		return
+	}
+	if event == Update {
+		// The browser opens, and nothing changes here.
+		p.send(event)
+		p.close()
 		return
 	}
 	p.acting, p.action, p.sent, p.settled = true, event, true, true

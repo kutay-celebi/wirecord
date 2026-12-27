@@ -34,12 +34,13 @@ Dosyanın yayımlananla aynı olduğundan emin olmak istersen aynı sayfadan `ch
 
 ## Kullanım
 
-Saatin yanındaki ikon tünelin bağlı, bağlantısız, duraklatılmış veya kapalı olduğunu ya da bir işlemin sürdüğünü gösterir. Üzerine gelince durum yazıyla da çıkar. Tıklarsan bir menü açılır:
+Saatin yanındaki ikon tünelin bağlı, bağlantısız, duraklatılmış veya kapalı olduğunu ya da bir işlemin sürdüğünü gösterir. Üzerine gelince durum yazıyla da çıkar. Tıklarsan bir menü açılır. Kullandığın sürüm menünün üstünde, wirecord adının yanında yazar:
 
 | Seçenek            | Ne yapar?                                                                       |
 | ------------------ | ------------------------------------------------------------------------------- |
 | **Yeniden bağlan** | Tüneli yeniden başlatır. Yalnızca tünel çalışmıyorken görünür                   |
 | **Bağlantıyı kes** | Tüneli durdurur, ikon kalır. Yalnızca tünel açıkken görünür                        |
+| **0.2.0 sürümünü indir** | İndirme sayfasını açar. Yalnızca yeni bir sürüm çıktığında, o sürümün numarasıyla görünür |
 | **Başlangıçta aç** | wirecord'un bilgisayarla birlikte açılıp açılmayacağını belirler. Açık gelir    |
 | **Kapat**          | Tüneli durdurur ve ikonu kaldırır                                               |
 
@@ -51,7 +52,11 @@ Bir şey çalışmıyorsa [Sorun giderme](../troubleshooting/) sayfasına bak. T
 
 ## Güncelleme
 
+wirecord yeni bir sürüm çıkıp çıkmadığına günde bir kez bakar. Çıktıysa bir kez bildirim gösterir, menüye de indirme seçeneği ekler. Bildirim sen kapatana kadar ekranda kalır. Yeni sürümü kendisi indirip kurmaz, ne zaman güncelleyeceğine sen karar verirsin.
+
 [Yeni sürümü](https://github.com/kutay-celebi/wirecord/releases/latest) indir, `wirecord.exe` dosyasına çift tıkla ve eskisinin yerine geçmesini onayla. WARP hesabın ve ayarların olduğu gibi kalır.
+
+wirecord onaydan önce iki sürümü de yazar. Yanlışlıkla eski bir dosyayı açtıysan bunu orada görürsün.
 
 ## Kaldırma
 
