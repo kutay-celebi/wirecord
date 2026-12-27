@@ -28,7 +28,6 @@ const (
 	ErrorPrefix     Key = "error.prefix"
 	UnknownCommand  Key = "error.unknown_command"
 	ExtraArguments  Key = "error.extra_arguments"
-	NotAvailable    Key = "error.not_available"
 	TermsQuestion   Key = "terms.question"
 	TermsDeclined   Key = "error.terms_declined"
 	WarpRejected    Key = "error.warp_rejected"
@@ -36,6 +35,99 @@ const (
 	WarpOffline     Key = "error.warp_offline"
 	FolderUntrusted Key = "error.folder_untrusted"
 	ProfileComma    Key = "error.profile_comma"
+
+	WiresockQuestion      Key = "wiresock.question"
+	WiresockDeclined      Key = "error.wiresock_declined"
+	WingetMissing         Key = "error.winget_missing"
+	WiresockInstallFailed Key = "error.wiresock_install"
+	ServiceQuestion       Key = "service.question"
+	ServiceKept           Key = "error.service_kept"
+	ServiceBusy           Key = "error.service_busy"
+	ServiceStartFailed    Key = "error.service_start"
+	AppConnectedQuestion  Key = "app.connected_question"
+	AppUnknownQuestion    Key = "app.unknown_question"
+	AppAutoConnect        Key = "app.auto_connect"
+	AppKept               Key = "error.app_kept"
+	AppStillConnected     Key = "error.app_still_connected"
+
+	MaskingPlain  Key = "masking.plain"
+	MaskingJunk   Key = "masking.junk"
+	MaskingQUIC   Key = "masking.quic"
+	MaskingTry    Key = "masking.try"
+	MaskingUsed   Key = "masking.used"
+	ConnectFailed Key = "error.connect"
+
+	AdminNotice   Key = "admin.notice"
+	AdminDeclined Key = "error.admin_declined"
+	NotInstalled  Key = "error.not_installed"
+	Locked        Key = "error.locked"
+
+	DNSNotice           Key = "setup.dns"
+	TargetQuestion      Key = "setup.target"
+	TargetDeclined      Key = "error.target_declined"
+	DiscordMissing      Key = "setup.discord_missing"
+	SetupStep           Key = "setup.step"
+	StepFiles           Key = "setup.step_files"
+	StepWiresock        Key = "setup.step_wiresock"
+	StepAccount         Key = "setup.step_account"
+	StepService         Key = "setup.step_service"
+	StepConnect         Key = "setup.step_connect"
+	SetupStopped        Key = "error.setup_stopped"
+	Connected           Key = "tunnel.connected"
+	AlreadyConnected    Key = "tunnel.already_connected"
+	DiscordWrongAddress Key = "error.discord_dns"
+	DiscordUnreachable  Key = "error.discord_unreachable"
+	CheckFailed         Key = "error.check"
+	TunnelStopped       Key = "tunnel.stopped"
+
+	StatusConnected    Key = "status.connected"
+	StatusNoConnection Key = "status.no_connection"
+	StatusOff          Key = "status.off"
+	StatusPaused       Key = "status.paused"
+	StatusNotInstalled Key = "status.not_installed"
+
+	DoctorOK           Key = "doctor.ok"
+	DoctorProblem      Key = "doctor.problem"
+	DoctorInfo         Key = "doctor.info"
+	DoctorSkipped      Key = "doctor.skipped"
+	CheckWiresock      Key = "doctor.wiresock"
+	CheckService       Key = "doctor.service"
+	CheckGuard         Key = "doctor.guard"
+	CheckConfig        Key = "doctor.config"
+	CheckFolders       Key = "doctor.folders"
+	CheckNetworkDNS    Key = "doctor.network_dns"
+	CheckWarp          Key = "doctor.warp"
+	CheckDiscord       Key = "doctor.discord"
+	DoctorFailed       Key = "doctor.failed"
+	DoctorVersion      Key = "doctor.version"
+	DoctorNoWiresock   Key = "doctor.no_wiresock"
+	DoctorRunning      Key = "doctor.running"
+	DoctorNoService    Key = "doctor.no_service"
+	DoctorOtherService Key = "doctor.other_service"
+	DoctorStopped      Key = "doctor.stopped"
+	DoctorPaused       Key = "doctor.paused"
+	DoctorAppConflict  Key = "doctor.app_conflict"
+	DoctorFound        Key = "doctor.found"
+	DoctorNoGuard      Key = "doctor.no_guard"
+	DoctorNoConfig     Key = "doctor.no_config"
+	DoctorNoSetup      Key = "doctor.no_setup"
+	DoctorNoDiscord    Key = "doctor.no_discord"
+	DoctorDNSCorrect   Key = "doctor.dns_correct"
+	DoctorDNSWrong     Key = "doctor.dns_wrong"
+	DoctorDNSUnknown   Key = "doctor.dns_unknown"
+	DoctorTunnelOn     Key = "doctor.tunnel_on"
+	DoctorConnected    Key = "doctor.connected"
+	DoctorNoWarp       Key = "doctor.no_warp"
+	DoctorNeedsService Key = "doctor.needs_service"
+	DoctorNeedsWarp    Key = "doctor.needs_warp"
+
+	RemoveQuestion     Key = "remove.question"
+	RemoveDeclined     Key = "error.remove_declined"
+	RemoveNothing      Key = "remove.nothing"
+	UninstallQuestion  Key = "remove.uninstall"
+	UninstallFailed    Key = "error.uninstall"
+	RemoveOtherService Key = "remove.other_service"
+	RemoveDone         Key = "remove.done"
 )
 
 var messages = map[Lang]map[Key]string{
@@ -53,7 +145,6 @@ var messages = map[Lang]map[Key]string{
 		ErrorPrefix:     "Error: %s",
 		UnknownCommand:  "There is no command named %q. Choose one of the commands below.",
 		ExtraArguments:  "%q takes no arguments. Run: wirecord %[1]s",
-		NotAvailable:    "%q is not available in this version yet. Nothing was changed. Try again with a newer version.",
 		TermsQuestion:   "wirecord will open a free Cloudflare WARP account for this computer.\nCloudflare's terms: %s\nDo you accept these terms? [y/N] ",
 		TermsDeclined:   "No WARP account was opened because Cloudflare's terms were not accepted. Run the command again to accept them.",
 		WarpRejected:    "Cloudflare rejected the WARP request (code %d). Wait a while, then run the command again.",
@@ -61,6 +152,99 @@ var messages = map[Lang]map[Key]string{
 		WarpOffline:     "Cloudflare could not be reached. Check your internet connection, then run the command again. Details: %s",
 		FolderUntrusted: "wirecord did not use the folder %s because someone other than an administrator may have changed it. Check what is in it, delete it, then run the command again.",
 		ProfileComma:    "The user folder %s has a comma in its name, and WireSock cannot tunnel such a folder. Use a Windows account whose folder has no comma.",
+
+		WiresockQuestion:      "wirecord needs the WireSock client and will install it with winget.\nWireSock is free only for personal, educational and non-profit use.\nLicense: %s\nDo you accept the license and want to install WireSock? [y/N] ",
+		WiresockDeclined:      "WireSock was not installed because its license was not accepted. wirecord cannot work without it. Run the command again to accept it.",
+		WingetMissing:         "winget is not available on this computer, so WireSock could not be installed. Download the WireSock Secure Connect SDK from %s and install it, then run wirecord setup again.",
+		WiresockInstallFailed: "WireSock could not be installed (winget code 0x%X). Check your internet connection and run the command again, or install the WireSock Secure Connect SDK yourself from %s.",
+		ServiceQuestion:       "Another program already uses the WireSock service with this configuration:\n%s\nIf you continue, that program's tunnel stops working. Replace it? [y/N] ",
+		ServiceKept:           "The WireSock service of the other program was left as it is, so wirecord could not be set up. Remove that program or run the command again and choose to replace it.",
+		ServiceBusy:           "Another WireSock client is running and holds the connection. Close it, then run the command again.",
+		ServiceStartFailed:    "The WireSock service did not start. If the WireSock app is connected, disconnect it, then run the command again. Details: %s",
+		AppConnectedQuestion:  "The WireSock app is connected, and only one tunnel can work at a time.\nDisconnect the app? [y/N] ",
+		AppUnknownQuestion:    "The WireSock app may be connected, and only one tunnel can work at a time.\nDisconnect the app if it is connected? [y/N] ",
+		AppAutoConnect:        "The WireSock app was disconnected. Turn off automatic connection in its settings, otherwise wirecord may not start after the next restart.",
+		AppKept:               "The WireSock app was left connected, so wirecord's tunnel was not started. Disconnect the app, or run the command again and choose to disconnect it.",
+		AppStillConnected:     "The WireSock app did not disconnect. Open the app and disconnect it, then run the command again.",
+
+		MaskingPlain:  "plain WireGuard",
+		MaskingJunk:   "extra packets",
+		MaskingQUIC:   "extra packets that look like web traffic",
+		MaskingTry:    "The connection did not work with this setting: %s. Trying the next one: %s.",
+		MaskingUsed:   "This network blocks plain WireGuard, so wirecord now hides the tunnel with this setting: %s. It is also used after a restart.",
+		ConnectFailed: "The tunnel could not connect to WARP, so it was stopped. Settings tried: %s. wirecord tries again by itself when a network is connected, and every 30 minutes. Check your internet connection, or run wirecord doctor to find the cause.",
+
+		AdminNotice:   "Windows will now ask for administrator rights.",
+		AdminDeclined: "Administrator rights were not given, so nothing was changed. Run the command again and choose Yes in the Windows window.",
+		NotInstalled:  "wirecord is not set up, or its setup is incomplete. Run wirecord setup.",
+		Locked:        "Another wirecord command is still running. Wait until it finishes, then run the command again.",
+
+		DNSNotice:           "While the tunnel is on, the unencrypted DNS queries of all programs go through Cloudflare WARP. Names of local devices such as a modem, printer or NAS may stop working. You can still reach them by their IP address.",
+		TargetQuestion:      "This terminal does not run as the user who is signed in. wirecord will tunnel the Discord of this user: %s\nContinue? [y/N] ",
+		TargetDeclined:      "Nothing was changed. Run wirecord setup in a terminal of the user whose Discord should be tunneled.",
+		DiscordMissing:      "The Discord app was not found for this user. Setup continues, and Discord is tunneled once you install it.",
+		SetupStep:           "[%d/%d] %s",
+		StepFiles:           "Preparing files",
+		StepWiresock:        "Checking WireSock",
+		StepAccount:         "Preparing the WARP account",
+		StepService:         "Installing the tunnel service",
+		StepConnect:         "Connecting",
+		SetupStopped:        "Setup stopped at this step: %s. %s",
+		Connected:           "Discord now goes through Cloudflare WARP. The tunnel also starts with the computer.",
+		AlreadyConnected:    "The tunnel is already on and working.",
+		DiscordWrongAddress: "The tunnel is connected, but this computer still gets a wrong address for Discord. Run wirecord up to clear the DNS cache. If that does not help, remove discord.com from the hosts file or from any program that filters DNS.",
+		DiscordUnreachable:  "The tunnel is connected, but Discord does not answer. Check https://discordstatus.com, then run wirecord doctor after a few minutes.",
+		CheckFailed:         "The connection could not be checked. Run wirecord setup to repair the installation. Details: %s",
+		TunnelStopped:       "The tunnel is off. It starts again with the computer. To start it now, run wirecord up.",
+
+		StatusConnected:    "Connected: Discord goes through Cloudflare WARP.",
+		StatusNoConnection: "Not connected: the tunnel service is running, but WARP does not answer. Run wirecord doctor to find the cause.",
+		StatusOff:          "Off: the tunnel is not running. Run wirecord up to start it.",
+		StatusPaused:       "Paused: WARP cannot be reached on this network, so the tunnel was stopped to keep other programs online. wirecord tries again by itself when a network is connected, and every 30 minutes. To try now, also with settings that hide the tunnel, run wirecord up.",
+		StatusNotInstalled: "Not set up: run wirecord setup.",
+
+		DoctorOK:           "OK",
+		DoctorProblem:      "PROBLEM",
+		DoctorInfo:         "INFO",
+		DoctorSkipped:      "SKIPPED",
+		CheckWiresock:      "WireSock",
+		CheckService:       "Tunnel service",
+		CheckGuard:         "Automatic protection",
+		CheckConfig:        "Configuration file",
+		CheckFolders:       "Discord folders",
+		CheckNetworkDNS:    "DNS of the network",
+		CheckWarp:          "WARP connection",
+		CheckDiscord:       "Discord through the tunnel",
+		DoctorFailed:       "This could not be checked. Details: %s",
+		DoctorVersion:      "version %s",
+		DoctorNoWiresock:   "WireSock is not installed. Run wirecord setup.",
+		DoctorRunning:      "running",
+		DoctorNoService:    "The service is not installed. Run wirecord setup.",
+		DoctorOtherService: "The service belongs to another program that uses this configuration: %s. To use wirecord instead, run wirecord setup.",
+		DoctorStopped:      "The service is not running. Run wirecord up.",
+		DoctorPaused:       "WARP cannot be reached on this network, so the tunnel is paused to keep other programs online. Check your internet connection, then run wirecord up.",
+		DoctorAppConflict:  "The service is not running. The WireSock app is installed, and the service cannot start while the app is connected. Disconnect the app, turn off automatic connection in its settings, then run wirecord up.",
+		DoctorFound:        "found",
+		DoctorNoGuard:      "The scheduled tasks are missing. If WARP cannot be reached, no program can open websites by name. Run wirecord setup.",
+		DoctorNoConfig:     "The file is missing. Run wirecord setup.",
+		DoctorNoSetup:      "wirecord is not set up",
+		DoctorNoDiscord:    "The Discord app was not found. It is tunneled once you install it.",
+		DoctorDNSCorrect:   "correct address",
+		DoctorDNSWrong:     "The network gives a wrong address for discord.com. The tunnel solves this while it is on.",
+		DoctorDNSUnknown:   "The answer could not be compared. Check your internet connection.",
+		DoctorTunnelOn:     "a tunnel is on and carries the DNS queries",
+		DoctorConnected:    "connected",
+		DoctorNoWarp:       "WARP does not answer. Check your internet connection, then run wirecord up. It also tries the settings that hide the tunnel.",
+		DoctorNeedsService: "the tunnel service is not running",
+		DoctorNeedsWarp:    "there is no WARP connection",
+
+		RemoveQuestion:     "This stops the tunnel and deletes wirecord's service, files and the WARP account on this computer. Discord and the WireSock app stay as they are.\nContinue? [y/N] ",
+		RemoveDeclined:     "Nothing was removed.",
+		RemoveNothing:      "wirecord is not set up on this computer, so there is nothing to remove.",
+		UninstallQuestion:  "wirecord installed the WireSock client. Remove it too? The WireSock app stays. [y/N] ",
+		UninstallFailed:    "WireSock could not be removed (winget code 0x%X). Remove the WireSock Secure Connect SDK in the Windows settings, then run wirecord remove again.",
+		RemoveOtherService: "The WireSock service was left in place because it now belongs to another program: %s",
+		RemoveDone:         "wirecord was removed. The WARP account was deleted from this computer, but Cloudflare keeps the record of this device. You can delete the downloaded wirecord.exe yourself.",
 	},
 	Turkish: {
 		HelpIntro:       "wirecord yalnızca Discord'u Cloudflare WARP üzerinden bağlar.",
@@ -76,7 +260,6 @@ var messages = map[Lang]map[Key]string{
 		ErrorPrefix:     "Hata: %s",
 		UnknownCommand:  "%q adında bir komut yok. Aşağıdaki komutlardan birini seçin.",
 		ExtraArguments:  "%q ek bilgi almaz. Şunu çalıştırın: wirecord %[1]s",
-		NotAvailable:    "%q bu sürümde henüz kullanılamıyor. Hiçbir şey değiştirilmedi. Daha yeni bir sürümle tekrar deneyin.",
 		TermsQuestion:   "wirecord bu bilgisayar için ücretsiz bir Cloudflare WARP hesabı açacak.\nCloudflare'ın şartları: %s\nBu şartları kabul ediyor musunuz? [e/H] ",
 		TermsDeclined:   "Cloudflare'ın şartları kabul edilmediği için WARP hesabı açılmadı. Kabul etmek için komutu tekrar çalıştırın.",
 		WarpRejected:    "Cloudflare, WARP isteğini reddetti (kod %d). Bir süre bekleyip komutu tekrar çalıştırın.",
@@ -84,6 +267,99 @@ var messages = map[Lang]map[Key]string{
 		WarpOffline:     "Cloudflare'a ulaşılamadı. İnternet bağlantınızı kontrol edip komutu tekrar çalıştırın. Ayrıntı: %s",
 		FolderUntrusted: "%s klasörünü yönetici olmayan biri değiştirmiş olabilir, bu yüzden wirecord onu kullanmadı. İçindekilere bakıp klasörü silin ve komutu tekrar çalıştırın.",
 		ProfileComma:    "%s kullanıcı klasörünün adında virgül var ve WireSock böyle bir klasörü tünelleyemiyor. Klasör adında virgül olmayan bir Windows hesabı kullanın.",
+
+		WiresockQuestion:      "wirecord, WireSock istemcisine ihtiyaç duyuyor ve onu winget ile kuracak.\nWireSock yalnızca kişisel, eğitim ve kâr amacı gütmeyen kullanım için ücretsizdir.\nLisans: %s\nLisansı kabul edip WireSock'u kurmak istiyor musunuz? [e/H] ",
+		WiresockDeclined:      "Lisansı kabul edilmediği için WireSock kurulmadı. wirecord onsuz çalışamaz. Kabul etmek için komutu tekrar çalıştırın.",
+		WingetMissing:         "Bu bilgisayarda winget olmadığı için WireSock kurulamadı. %s adresinden WireSock Secure Connect SDK'yı indirip kurun, ardından wirecord setup komutunu tekrar çalıştırın.",
+		WiresockInstallFailed: "WireSock kurulamadı (winget kodu 0x%X). İnternet bağlantınızı kontrol edip komutu tekrar çalıştırın ya da WireSock Secure Connect SDK'yı %s adresinden kendiniz kurun.",
+		ServiceQuestion:       "Başka bir program WireSock servisini şu ayarla kullanıyor:\n%s\nDevam ederseniz o programın tüneli çalışmaz. Servis değiştirilsin mi? [e/H] ",
+		ServiceKept:           "Diğer programın WireSock servisi olduğu gibi bırakıldı, bu yüzden wirecord kurulamadı. O programı kaldırın ya da komutu tekrar çalıştırıp servisi değiştirmeyi seçin.",
+		ServiceBusy:           "Başka bir WireSock istemcisi çalışıyor ve bağlantıyı tutuyor. Onu kapatıp komutu tekrar çalıştırın.",
+		ServiceStartFailed:    "WireSock servisi başlamadı. WireSock uygulaması bağlıysa bağlantısını kesip komutu tekrar çalıştırın. Ayrıntı: %s",
+		AppConnectedQuestion:  "WireSock uygulaması bağlı ve aynı anda yalnızca bir tünel çalışabilir.\nUygulamanın bağlantısı kesilsin mi? [e/H] ",
+		AppUnknownQuestion:    "WireSock uygulaması bağlı olabilir ve aynı anda yalnızca bir tünel çalışabilir.\nBağlıysa uygulamanın bağlantısı kesilsin mi? [e/H] ",
+		AppAutoConnect:        "WireSock uygulamasının bağlantısı kesildi. Uygulamanın ayarlarından otomatik bağlanmayı kapatın, yoksa wirecord bir sonraki açılışta başlamayabilir.",
+		AppKept:               "WireSock uygulaması bağlı bırakıldı, bu yüzden wirecord'un tüneli başlatılmadı. Uygulamanın bağlantısını kesin ya da komutu tekrar çalıştırıp kesmeyi seçin.",
+		AppStillConnected:     "WireSock uygulamasının bağlantısı kesilemedi. Uygulamayı açıp bağlantıyı kesin, ardından komutu tekrar çalıştırın.",
+
+		MaskingPlain:  "sade WireGuard",
+		MaskingJunk:   "ek paketler",
+		MaskingQUIC:   "web trafiğine benzeyen ek paketler",
+		MaskingTry:    "Şu ayarla bağlantı kurulamadı: %s. Sıradaki deneniyor: %s.",
+		MaskingUsed:   "Bu ağ sade WireGuard bağlantısını engellediği için wirecord artık tüneli şu ayarla gizliyor: %s. Bilgisayar yeniden başladığında da bu ayar kullanılır.",
+		ConnectFailed: "Tünel WARP'a bağlanamadığı için durduruldu. Denenen ayarlar: %s. wirecord yeni bir ağa bağlanınca ve 30 dakikada bir kendiliğinden yeniden dener. İnternet bağlantınızı kontrol edin ya da nedeni bulmak için wirecord doctor komutunu çalıştırın.",
+
+		AdminNotice:   "Windows şimdi yönetici izni isteyecek.",
+		AdminDeclined: "Yönetici izni verilmediği için hiçbir şey değiştirilmedi. Komutu tekrar çalıştırıp Windows'un açtığı pencerede Evet'i seçin.",
+		NotInstalled:  "wirecord kurulu değil ya da kurulumu eksik. wirecord setup komutunu çalıştırın.",
+		Locked:        "Başka bir wirecord komutu hâlâ çalışıyor. Bitmesini bekleyip komutu tekrar çalıştırın.",
+
+		DNSNotice:           "Tünel açıkken tüm programların şifrelenmemiş DNS sorguları Cloudflare WARP üzerinden geçer. Modem, yazıcı veya NAS gibi yerel cihazların adları çalışmayabilir. Bu cihazlara IP adresleriyle ulaşabilirsiniz.",
+		TargetQuestion:      "Bu terminal, oturumu açık olan kullanıcıyla çalışmıyor. wirecord şu kullanıcının Discord'unu tünelleyecek: %s\nDevam edilsin mi? [e/H] ",
+		TargetDeclined:      "Hiçbir şey değiştirilmedi. wirecord setup komutunu, Discord'u tünellenecek kullanıcının terminalinde çalıştırın.",
+		DiscordMissing:      "Bu kullanıcıda Discord uygulaması bulunamadı. Kurulum devam ediyor, Discord'u kurduğunuzda tünellenecek.",
+		SetupStep:           "[%d/%d] %s",
+		StepFiles:           "Dosyalar hazırlanıyor",
+		StepWiresock:        "WireSock kontrol ediliyor",
+		StepAccount:         "WARP hesabı hazırlanıyor",
+		StepService:         "Tünel servisi kuruluyor",
+		StepConnect:         "Bağlantı kuruluyor",
+		SetupStopped:        "Kurulum şu adımda durdu: %s. %s",
+		Connected:           "Discord artık Cloudflare WARP üzerinden bağlanıyor. Tünel bilgisayarla birlikte de başlar.",
+		AlreadyConnected:    "Tünel zaten açık ve çalışıyor.",
+		DiscordWrongAddress: "Tünel bağlı, ama bu bilgisayar Discord için hâlâ yanlış adres alıyor. DNS önbelleğini temizlemek için wirecord up komutunu çalıştırın. Düzelmezse hosts dosyasından veya DNS filtreleyen programlardan discord.com kaydını kaldırın.",
+		DiscordUnreachable:  "Tünel bağlı, ama Discord yanıt vermiyor. https://discordstatus.com adresine bakın, birkaç dakika sonra wirecord doctor komutunu çalıştırın.",
+		CheckFailed:         "Bağlantı kontrol edilemedi. Kurulumu onarmak için wirecord setup komutunu çalıştırın. Ayrıntı: %s",
+		TunnelStopped:       "Tünel kapalı. Bilgisayar yeniden açıldığında tekrar başlar. Şimdi başlatmak için wirecord up komutunu çalıştırın.",
+
+		StatusConnected:    "Bağlı: Discord, Cloudflare WARP üzerinden bağlanıyor.",
+		StatusNoConnection: "Bağlantı yok: tünel servisi çalışıyor, ama WARP yanıt vermiyor. Nedeni bulmak için wirecord doctor komutunu çalıştırın.",
+		StatusOff:          "Kapalı: tünel çalışmıyor. Başlatmak için wirecord up komutunu çalıştırın.",
+		StatusPaused:       "Duraklatıldı: bu ağda WARP'a ulaşılamadığı için, diğer programların interneti kesilmesin diye tünel durduruldu. wirecord yeni bir ağa bağlanınca ve 30 dakikada bir kendiliğinden yeniden dener. Şimdi, tüneli gizleyen ayarlarla da denemek için wirecord up komutunu çalıştırın.",
+		StatusNotInstalled: "Kurulu değil: wirecord setup komutunu çalıştırın.",
+
+		DoctorOK:           "TAMAM",
+		DoctorProblem:      "SORUN",
+		DoctorInfo:         "BİLGİ",
+		DoctorSkipped:      "ATLANDI",
+		CheckWiresock:      "WireSock",
+		CheckService:       "Tünel servisi",
+		CheckGuard:         "Otomatik koruma",
+		CheckConfig:        "Ayar dosyası",
+		CheckFolders:       "Discord klasörleri",
+		CheckNetworkDNS:    "Ağın DNS yanıtı",
+		CheckWarp:          "WARP bağlantısı",
+		CheckDiscord:       "Tünelden Discord'a erişim",
+		DoctorFailed:       "Kontrol edilemedi. Ayrıntı: %s",
+		DoctorVersion:      "sürüm %s",
+		DoctorNoWiresock:   "WireSock kurulu değil. wirecord setup komutunu çalıştırın.",
+		DoctorRunning:      "çalışıyor",
+		DoctorNoService:    "Servis kurulu değil. wirecord setup komutunu çalıştırın.",
+		DoctorOtherService: "Servis, şu ayarı kullanan başka bir programa ait: %s. Yerine wirecord'u kullanmak için wirecord setup komutunu çalıştırın.",
+		DoctorStopped:      "Servis çalışmıyor. wirecord up komutunu çalıştırın.",
+		DoctorPaused:       "Bu ağda WARP'a ulaşılamadığı için, diğer programların interneti kesilmesin diye tünel duraklatıldı. İnternet bağlantınızı kontrol edin, ardından wirecord up komutunu çalıştırın.",
+		DoctorAppConflict:  "Servis çalışmıyor. WireSock uygulaması kurulu ve uygulama bağlıyken servis başlayamaz. Uygulamanın bağlantısını kesin, ayarlarından otomatik bağlanmayı kapatın, ardından wirecord up komutunu çalıştırın.",
+		DoctorFound:        "var",
+		DoctorNoGuard:      "Zamanlanmış görevler eksik. WARP'a ulaşılamazsa hiçbir program siteleri adıyla açamaz. wirecord setup komutunu çalıştırın.",
+		DoctorNoConfig:     "Dosya yok. wirecord setup komutunu çalıştırın.",
+		DoctorNoSetup:      "wirecord kurulu değil",
+		DoctorNoDiscord:    "Discord uygulaması bulunamadı. Kurduğunuzda tünellenecek.",
+		DoctorDNSCorrect:   "doğru adres",
+		DoctorDNSWrong:     "Ağ, discord.com için yanlış adres veriyor. Tünel açıkken bu sorun olmaz.",
+		DoctorDNSUnknown:   "Yanıt karşılaştırılamadı. İnternet bağlantınızı kontrol edin.",
+		DoctorTunnelOn:     "bir tünel açık ve DNS sorgularını taşıyor",
+		DoctorConnected:    "bağlı",
+		DoctorNoWarp:       "WARP yanıt vermiyor. İnternet bağlantınızı kontrol edin, ardından wirecord up komutunu çalıştırın. Bu komut tüneli gizleyen ayarları da dener.",
+		DoctorNeedsService: "tünel servisi çalışmıyor",
+		DoctorNeedsWarp:    "WARP bağlantısı yok",
+
+		RemoveQuestion:     "Bu işlem tüneli durdurur, wirecord'un servisini, dosyalarını ve bu bilgisayardaki WARP hesabını siler. Discord ve WireSock uygulaması olduğu gibi kalır.\nDevam edilsin mi? [e/H] ",
+		RemoveDeclined:     "Hiçbir şey kaldırılmadı.",
+		RemoveNothing:      "wirecord bu bilgisayarda kurulu değil, kaldırılacak bir şey yok.",
+		UninstallQuestion:  "WireSock istemcisini wirecord kurmuştu. O da kaldırılsın mı? WireSock uygulaması kalır. [e/H] ",
+		UninstallFailed:    "WireSock kaldırılamadı (winget kodu 0x%X). WireSock Secure Connect SDK'yı Windows ayarlarından kaldırın, ardından wirecord remove komutunu tekrar çalıştırın.",
+		RemoveOtherService: "WireSock servisi artık başka bir programa ait olduğu için bırakıldı: %s",
+		RemoveDone:         "wirecord kaldırıldı. WARP hesabı bu bilgisayardan silindi, ama Cloudflare bu cihazın kaydını tutmaya devam eder. İndirdiğiniz wirecord.exe dosyasını kendiniz silebilirsiniz.",
 	},
 }
 

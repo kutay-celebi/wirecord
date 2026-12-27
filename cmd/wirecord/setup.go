@@ -1,0 +1,154 @@
+package main
+
+import (
+	"cmp"
+	"errors"
+	"slices"
+
+	"wirecord/internal/discord"
+	"wirecord/internal/i18n"
+	"wirecord/internal/profile"
+	"wirecord/internal/store"
+	"wirecord/internal/warp"
+	"wirecord/internal/wiresock"
+)
+
+var errTargetDeclined = errors.New("the user was not confirmed")
+
+// stepError tells at which step setup stopped.
+type stepError struct {
+	name i18n.Key
+	err  error
+}
+
+func (e *stepError) Error() string { return string(e.name) + ": " + e.err.Error() }
+func (e *stepError) Unwrap() error { return e.err }
+
+// setup finds the user before it asks for administrator rights, because the
+// administrator can be somebody else.
+func setup(a *app) error {
+	a.print(i18n.DNSNotice)
+	running, signedIn, err := a.computer.Users()
+	if err != nil {
+		return err
+	}
+	target := discord.SelectTarget(running, signedIn)
+	if target.NeedsConfirmation {
+		accepted, err := a.confirm(i18n.TargetQuestion, target.Name)
+		if err != nil {
+			return err
+		}
+		if !accepted {
+			return errTargetDeclined
+		}
+	}
+	folders, err := a.discordFolders(target.SID)
+	if err != nil {
+		return err
+	}
+	if len(discord.Installed(folders, a.computer.HasMatch)) == 0 {
+		a.print(i18n.DiscordMissing)
+	}
+	return a.asAdministrator("setup", target.SID)
+}
+
+// setupPrivileged can run again at any time. Every step finds out by itself
+// what is already done, so nothing is asked or installed twice.
+func setupPrivileged(a *app, args []string) error {
+	if len(args) != 1 {
+		return errNotInstalled
+	}
+	c := a.computer
+	release := func() {}
+	defer func() { release() }()
+	var (
+		state      store.State
+		client     wiresock.Client
+		connection warp.Connection
+	)
+	steps := []struct {
+		name i18n.Key
+		run  func() error
+	}{
+		{i18n.StepFiles, func() error {
+			unlock, err := a.lock()
+			if err != nil {
+				return err
+			}
+			release = unlock
+			// A missing or damaged file means starting over.
+			if saved, err := c.ReadState(); err == nil {
+				state = saved
+			}
+			state.TargetSID = args[0]
+			if err := c.WriteState(state); err != nil {
+				return err
+			}
+			return c.InstallProgram()
+		}},
+		{i18n.StepWiresock, func() (err error) {
+			installed := false
+			if client, installed, err = wiresock.Ensure(c, a.acceptWiresock); err != nil || !installed {
+				return err
+			}
+			state.InstalledWiresock = true
+			return c.WriteState(state)
+		}},
+		{i18n.StepAccount, func() (err error) {
+			connection, err = warp.Open(c, a.acceptTerms)
+			return err
+		}},
+		{i18n.StepService, func() error {
+			service, err := c.Service()
+			if err != nil {
+				return err
+			}
+			if err := wiresock.Claim(service, c.ConfigPath(), a.acceptServiceReplacement); err != nil {
+				return err
+			}
+			if err := a.releaseApp(c); err != nil {
+				return err
+			}
+			folders, err := a.discordFolders(state.TargetSID)
+			if err != nil {
+				return err
+			}
+			masking := cmp.Or(savedMasking(state), profile.Plain)
+			config, err := profile.Render(connection, append(folders, c.ProgramPath()), masking)
+			if err != nil {
+				return err
+			}
+			if err := c.WriteConfig(config); err != nil {
+				return err
+			}
+			if err := c.InstallService(client); err != nil {
+				return err
+			}
+			return c.InstallGuard()
+		}},
+		{i18n.StepConnect, func() error { return a.start(state) }},
+	}
+	for i, step := range steps {
+		a.print(i18n.SetupStep, i+1, len(steps), a.lang.Text(step.name))
+		if err := step.run(); err != nil {
+			return &stepError{step.name, err}
+		}
+	}
+	return nil
+}
+
+func (a *app) discordFolders(sid string) ([]string, error) {
+	dir, err := a.computer.ProfileDir(sid)
+	if err != nil {
+		return nil, err
+	}
+	return discord.Folders(dir)
+}
+
+// savedMasking is empty when there is none that this version knows.
+func savedMasking(state store.State) profile.Masking {
+	if masking := profile.Masking(state.Masking); slices.Contains(profile.Steps, masking) {
+		return masking
+	}
+	return ""
+}

@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-var verb = regexp.MustCompile(`%(\[\d+\])?[a-z]`)
+var verb = regexp.MustCompile(`%(\[\d+\])?[a-zA-Z]`)
 
 func TestLanguagesHaveTheSameMessages(t *testing.T) {
 	for lang, texts := range messages {

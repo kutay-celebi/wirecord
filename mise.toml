@@ -1,2 +1,14 @@
 [tools]
 go = "1.27.5"
+golangci-lint = "2.16.0"
+
+[tasks.lint]
+description = "Check formatting and lint the Linux and Windows code"
+run = [
+  "golangci-lint run ./...",
+  "GOOS=windows golangci-lint run ./...",
+]
+
+[tasks.fmt]
+description = "Format the Go code"
+run = "golangci-lint fmt"

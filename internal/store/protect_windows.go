@@ -1,8 +1,11 @@
 package store
 
 import (
+	"crypto/rand"
 	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"unsafe"
 
@@ -29,6 +32,55 @@ func Default() (Layout, error) {
 		return Layout{}, err
 	}
 	return Layout{Root: filepath.Join(programData, "wirecord")}, nil
+}
+
+// ProgramPath is where wirecord keeps the copy of itself that the tunnel covers.
+func ProgramPath() (string, error) {
+	programs, err := windows.KnownFolderPath(windows.FOLDERID_ProgramFilesX64, 0)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(programs, "wirecord", "wirecord.exe"), nil
+}
+
+// GuardPath is a second copy, for the program that runs while the tunnel is
+// broken. The tunnel's list must not contain it.
+func GuardPath() (string, error) {
+	program, err := ProgramPath()
+	return filepath.Join(filepath.Dir(program), "wirecord-guard.exe"), err
+}
+
+// RemoveProgram deletes the copy and its folder. Windows cannot delete a
+// program while it runs, so remove, when started from the copy, moves it away
+// and Windows deletes it at the next restart.
+func RemoveProgram(path string) error {
+	err := os.Remove(path)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if err := deleteLater(path); err != nil {
+			return fmt.Errorf("delete %s: %w", path, err)
+		}
+	}
+	// A terminal that is still in the folder keeps it, empty and harmless.
+	_ = os.Remove(filepath.Dir(path))
+	return nil
+}
+
+func deleteLater(path string) error {
+	system, err := windows.GetSystemWindowsDirectory()
+	if err != nil {
+		return err
+	}
+	// The moved file keeps its access rules, so only administrators can
+	// replace it before the restart.
+	moved := filepath.Join(system, "Temp", "wirecord-"+rand.Text()+".exe")
+	if err := os.Rename(path, moved); err != nil {
+		return err
+	}
+	name, err := windows.UTF16PtrFromString(moved)
+	if err != nil {
+		return err
+	}
+	return windows.MoveFileEx(name, nil, windows.MOVEFILE_DELAY_UNTIL_REBOOT)
 }
 
 // Prepare creates the folders, or checks the ones that exist. Any user can

@@ -35,27 +35,35 @@ Bu grup kullanıcının mevcut WireSock bağlantısını keser. Başlamadan önc
 ## 5. WireSock yönetimi
 
 - [ ] 5.1 WireSock istemcisini ve sürümünü bul, yoksa onayla winget'ten kur. Doğrulama: testler kurulu, onay, ret ve winget yok durumlarını kapsıyor, temiz bir Windows sanal makinesinde gerçek kurulum tamamlanıyor
-- [ ] 5.2 Servisi kurma, başlatma, durdurma, silme ve hata sonrası yeniden başlatma ayarını ekle. Doğrulama: servis süreci zorla kapatıldığında kendiliğinden geri geliyor, durdurulduktan hemen sonra başlatıldığında hata vermiyor ve tekrarlanan kurulum ikinci servis oluşturmuyor
-- [ ] 5.3 Servis sahipliği kontrolünü ekle. Doğrulama: testler wirecord'a ait, başka araca ait ve var olmayan servisi kapsıyor
-- [ ] 5.4 Bağlı WireSock uygulaması için onay ve bağlantı kesme akışını ekle. Doğrulama: testler onay, ret ve durumun anlaşılamadığı hâli kapsıyor, ret hâlinde uygulama bağlı kalıyor
+- [x] 5.2 Servisi kurma, başlatma, durdurma, silme ve hata sonrası yeniden başlatma ayarını ekle. Doğrulama: servis süreci zorla kapatıldığında kendiliğinden geri geliyor, durdurulduktan hemen sonra başlatıldığında hata vermiyor ve tekrarlanan kurulum ikinci servis oluşturmuyor
+- [x] 5.3 Servis sahipliği kontrolünü ekle. Doğrulama: testler wirecord'a ait, başka araca ait ve var olmayan servisi kapsıyor
+- [x] 5.4 Bağlı WireSock uygulaması için onay ve bağlantı kesme akışını ekle. Doğrulama: testler onay, ret ve durumun anlaşılamadığı hâli kapsıyor, ret hâlinde uygulama bağlı kalıyor
 
 ## 6. Bağlantı kontrolü
 
-- [ ] 6.1 Tünel içi kontrol komutunu ve Program Files kopyasını ekle. Doğrulama: testler `warp=on`, `warp=plus`, `warp=off`, zaman aşımı ve geçersiz sertifikayı kapsıyor
-- [ ] 6.2 Tünel kapalıyken ağın DNS engelini tespit et ve DNS önbelleğini temizleme adımını ekle. Doğrulama: yanlış adres, doğru adres ve tünel açıkken atlama testleri geçiyor, geliştirme makinesindeki engel bulunuyor, önceden önbelleğe giren yanlış yanıt temizleniyor
-- [ ] 6.3 Maskeleme basamaklarını sırayla deneyen ve çalışanı saklayan akışı ekle. Doğrulama: testler ilk basamakta başarı, ikinci basamağa geçiş ve hepsinin başarısız olmasını kapsıyor
+- [x] 6.1 Tünel içi kontrol komutunu ve Program Files kopyasını ekle. Doğrulama: testler `warp=on`, `warp=plus`, `warp=off`, zaman aşımı ve geçersiz sertifikayı kapsıyor
+- [x] 6.2 Tünel kapalıyken ağın DNS engelini tespit et ve DNS önbelleğini temizleme adımını ekle. Doğrulama: yanlış adres, doğru adres ve tünel açıkken atlama testleri geçiyor, geliştirme makinesindeki engel bulunuyor, önceden önbelleğe giren yanlış yanıt temizleniyor
+- [x] 6.3 Maskeleme basamaklarını sırayla deneyen ve çalışanı saklayan akışı ekle. Doğrulama: testler ilk basamakta başarı, ikinci basamağa geçiş ve hepsinin başarısız olmasını kapsıyor
 
 ## 7. Komutlar
 
 - [ ] 7.1 Yönetici iznini isteme ve sonucu ilk terminale aktarma akışını ekle. Doğrulama: normal terminalde ilerleme aynı pencerede görünüyor ve reddedilen izin değişiklik yapmadan hata döndürüyor
 - [ ] 7.2 `setup` komutunu kaldığı yerden devam edecek şekilde yaz, DNS etkisini tünel başlamadan önce göster. Doğrulama: testler DNS uyarısını, her adımda hatayı ve sonrasında devam etmeyi kapsıyor, README'deki kurulum adımları temiz sanal makinede çalışıyor
-- [ ] 7.3 `up` ve `down` komutlarını yaz. Doğrulama: testler açık, kapalı, kurulmamış ve bağlantı doğrulanamayan durumları kapsıyor, README güncel
-- [ ] 7.4 `status` komutunu yaz. Doğrulama: dört durumun testi geçiyor ve komut yönetici izni istemiyor
-- [ ] 7.5 `doctor` komutunu ve README'deki sorun giderme bölümünü yaz. Doğrulama: her kontrol için başarı, hata ve atlanma testleri ile WireSock uygulaması çakışması testi geçiyor
-- [ ] 7.6 `remove` komutunu yaz. Doğrulama: kaldırma sonrası servis, dosyalar ve kontrol kopyası yok, önceden kurulu WireSock ve uygulama profilleri duruyor, kurulu kopyadan çalıştırıldığında da tamamlanıyor
+- [x] 7.3 `up` ve `down` komutlarını yaz. Doğrulama: testler açık, kapalı, kurulmamış ve bağlantı doğrulanamayan durumları kapsıyor, README güncel
+- [x] 7.4 `status` komutunu yaz. Doğrulama: dört durumun testi geçiyor ve komut yönetici izni istemiyor
+- [x] 7.5 `doctor` komutunu ve README'deki sorun giderme bölümünü yaz. Doğrulama: her kontrol için başarı, hata ve atlanma testleri ile WireSock uygulaması çakışması testi geçiyor
+- [x] 7.6 `remove` komutunu yaz. Doğrulama: kaldırma sonrası servis, dosyalar ve kontrol kopyası yok, önceden kurulu WireSock ve uygulama profilleri duruyor, kurulu kopyadan çalıştırıldığında da tamamlanıyor
 
-## 8. Bütünleşik doğrulama
+## 8. Otomatik koruma
 
-- [ ] 8.1 Temiz Windows sanal makinesinde kurulumdan kaldırmaya tüm akışı dene. Doğrulama: `setup`, yeniden başlatma, `status`, `down`, `up`, `doctor` ve `remove` spec'lerdeki sonuçları veriyor
-- [ ] 8.2 Standart kullanıcı ve ayrı yönetici hesabıyla kurulumu dene. Doğrulama: tünel standart kullanıcının Discord'unu kapsıyor
-- [ ] 8.3 DNS engeli olan gerçek ağda Discord mesajlaşma, ses ve güncellemeyi dene. Doğrulama: üçü de çalışıyor, tarayıcı kendi IP adresini gösteriyor ve DNS ayarları kurulum öncesiyle aynı
+- [x] 8.1 Korumanın dayandığı varsayımları dene ve sonuçları design.md'ye yaz: SYSTEM olarak çalışan kontrol kopyasının tünelin içinde görünmesi, ağ değişikliğinin görevi tetiklemesi ve kurulu bağlantı koptuğunda DNS'in kesilmesi. Doğrulama: üç sonuç da kayıtlı ve 13 numaralı kararla uyumlu
+- [x] 8.2 Gizli `guard` komutunu ve komutların aynı anda çalışmasını önleyen kilidi yaz. Doğrulama: testler bağlı, internet yok, WARP'a ulaşılamıyor, yeniden deneme zamanı gelmedi, yeniden deneme başarılı, yeniden deneme başarısız, kullanıcı `down` çalıştırmış ve başka komut çalışıyor durumlarını kapsıyor
+- [x] 8.3 Zamanlanmış görevi `setup` ile kur, `remove` ile sil. Doğrulama: tekrarlanan `setup` ikinci görev oluşturmuyor, standart kullanıcı görevi değiştiremiyor ve `remove` sonrası görev yok
+- [x] 8.4 `up` ve `down` komutlarının duraklatmayı kaldırmasını, `status` ve `doctor` komutlarının duraklatmayı göstermesini ekle. Doğrulama: her komutun duraklatılmış durumdaki testi geçiyor ve README güncel
+- [x] 8.5 Korumayı gerçek serviste WARP'ı engelleyerek dene. Doğrulama: diğer programların DNS'i kullanıcı bir şey yapmadan 3 dakika içinde düzeliyor, engel kalkıp ağ yeniden bağlanınca tünel kendiliğinden başlıyor
+
+## 9. Bütünleşik doğrulama
+
+- [ ] 9.1 Temiz Windows sanal makinesinde kurulumdan kaldırmaya tüm akışı dene. Doğrulama: `setup`, yeniden başlatma, `status`, `down`, `up`, `doctor` ve `remove` spec'lerdeki sonuçları veriyor
+- [ ] 9.2 Standart kullanıcı ve ayrı yönetici hesabıyla kurulumu dene. Doğrulama: tünel standart kullanıcının Discord'unu kapsıyor
+- [ ] 9.3 DNS engeli olan gerçek ağda Discord mesajlaşma, ses ve güncellemeyi dene. Doğrulama: üçü de çalışıyor, tarayıcı kendi IP adresini gösteriyor ve DNS ayarları kurulum öncesiyle aynı

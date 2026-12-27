@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"errors"
 	"net/http"
@@ -9,11 +10,17 @@ import (
 	"testing"
 
 	"wirecord/internal/discord"
+	"wirecord/internal/elevate"
 	"wirecord/internal/i18n"
+	"wirecord/internal/probe"
+	"wirecord/internal/profile"
 	"wirecord/internal/store"
 	"wirecord/internal/warp"
 	"wirecord/internal/warp/warptest"
+	"wirecord/internal/wiresock"
 )
+
+func input(text string) *bufio.Reader { return bufio.NewReader(strings.NewReader(text)) }
 
 func TestAcceptTerms(t *testing.T) {
 	answers := map[string]bool{
@@ -23,7 +30,7 @@ func TestAcceptTerms(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.English, i18n.Turkish} {
 		for answer, want := range answers {
 			var out bytes.Buffer
-			a := app{lang: lang, in: strings.NewReader(answer), out: &out}
+			a := app{lang: lang, in: input(answer), out: &out}
 			if got, err := a.acceptTerms(); got != want || err != nil {
 				t.Errorf("%s %q = %t, %v, want %t", lang, answer, got, err, want)
 			}
@@ -45,6 +52,25 @@ func TestErrorsHaveTheirOwnMessages(t *testing.T) {
 			&warp.NetworkError{Err: errors.New("timeout")},
 			&store.UntrustedFolderError{Path: `C:\x`, Reason: "owner"},
 			&discord.PathError{Path: `C:\a,b`},
+			wiresock.ErrLicenseDeclined,
+			wiresock.ErrWingetMissing,
+			&wiresock.InstallError{Code: 0x8A150006},
+			wiresock.ErrServiceKept,
+			wiresock.ErrBusy,
+			&wiresock.StartError{Err: errors.New("timeout")},
+			wiresock.ErrAppKept,
+			wiresock.ErrAppConnected,
+			&connectError{tried: profile.Steps},
+			&discordError{probe.DiscordDNS},
+			&discordError{probe.DiscordFailed},
+			&probe.RunError{Path: `C:\x`, Err: errors.New("missing")},
+			&wiresock.UninstallError{Code: 1},
+			&stepError{i18n.StepAccount, warp.ErrTermsDeclined},
+			errNotInstalled,
+			store.ErrLocked,
+			errTargetDeclined,
+			errRemoveDeclined,
+			elevate.ErrDeclined,
 		} {
 			text := a.explain(err)
 			if text == err.Error() || seen[text] != nil {
@@ -89,7 +115,7 @@ func TestFailuresDoNotPrintSecrets(t *testing.T) {
 				server, files := warptest.Start(t), &warptest.Files{}
 				prepare(server, files)
 				var output bytes.Buffer
-				a := app{lang: lang, in: strings.NewReader("y\n"), out: &output, errOut: &output, commands: []command{
+				a := app{lang: lang, in: input("y\n"), out: &output, errOut: &output, commands: []command{
 					{"open", i18n.CommandSetup, func(a *app) error {
 						_, err := warp.Open(files, a.acceptTerms)
 						return err
@@ -103,6 +129,42 @@ func TestFailuresDoNotPrintSecrets(t *testing.T) {
 					t.Errorf("the output contains a secret: %s", text)
 				}
 			})
+		}
+	}
+}
+
+func TestQuestionsReadOneAnswerEach(t *testing.T) {
+	var out bytes.Buffer
+	a := app{lang: i18n.English, in: input("y\nn\ny\n"), out: &out}
+	license, err1 := a.acceptWiresock()
+	service, err2 := a.acceptServiceReplacement(`C:\other\tunnel.conf`)
+	app, err3 := a.acceptAppDisconnect(wiresock.AppUnknown)
+	if err := errors.Join(err1, err2, err3); err != nil {
+		t.Fatal(err)
+	}
+	if !license || service || !app {
+		t.Errorf("answers = %t, %t, %t, want true, false, true", license, service, app)
+	}
+	for _, want := range []string{wiresock.LicenseURL, `C:\other\tunnel.conf`, "may be connected"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("the questions do not show %q", want)
+		}
+	}
+}
+
+type desktopApp struct{ state wiresock.AppState }
+
+func (d *desktopApp) State() wiresock.AppState { return d.state }
+func (d *desktopApp) Disconnect() error        { d.state = wiresock.AppDisconnected; return nil }
+
+func TestReleaseAppExplainsAutomaticConnection(t *testing.T) {
+	note := i18n.English.Text(i18n.AppAutoConnect)
+	for answer, want := range map[string]bool{"y\n": true, "n\n": false} {
+		var out bytes.Buffer
+		a := app{lang: i18n.English, in: input(answer), out: &out}
+		err := a.releaseApp(&desktopApp{wiresock.AppConnected})
+		if (err == nil) != want || strings.Contains(out.String(), note) != want {
+			t.Errorf("answer %q: err = %v, output %q", answer, err, &out)
 		}
 	}
 }

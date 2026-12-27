@@ -7,7 +7,7 @@ Kullanıcının tünelin gerçekten çalışıp çalışmadığını görmesini 
 ## ADDED Requirements
 
 ### Requirement: Durumun gerçek bağlantıya göre gösterilmesi
-`wirecord status` şu durumlardan birini göstermelidir (SHALL): kurulu değil, kapalı, servis çalışıyor ama bağlantı yok, bağlı. Yalnızca servisin çalışmasına bakarak "bağlı" dememelidir (MUST NOT).
+`wirecord status` şu durumlardan birini göstermelidir (SHALL): kurulu değil, kapalı, duraklatıldı, servis çalışıyor ama bağlantı yok, bağlı. Yalnızca servisin çalışmasına bakarak "bağlı" dememelidir (MUST NOT).
 
 #### Scenario: Tünel çalışıyor
 - **WHEN** servis çalışır ve tünel içinden WARP bağlantısı doğrulanır
@@ -16,6 +16,11 @@ Kullanıcının tünelin gerçekten çalışıp çalışmadığını görmesini 
 #### Scenario: Servis çalışıyor ama bağlantı yok
 - **WHEN** servis çalışır ama WARP bağlantısı doğrulanamaz
 - **THEN** `status` bağlantının olmadığını gösterir ve çıkış kodu 0'dan farklı olur
+
+#### Scenario: Tünel duraklatılmıştır
+- **WHEN** wirecord, WARP'a ulaşılamadığı için tüneli duraklatmıştır
+- **THEN** `status` tünelin neden duraklatıldığını ve kendiliğinden yeniden deneneceğini söyler, `wirecord up` komutunu önerir
+- **AND** çıkış kodu 0'dan farklı olur
 
 #### Scenario: Wirecord kurulu değil
 - **WHEN** `setup` hiç çalıştırılmamıştır
@@ -36,7 +41,7 @@ Durum bilgisi Windows'un görüntüleme dilinden etkilenmemelidir (MUST NOT).
 - **THEN** `status` iki bilgisayarda da aynı durumu ve çıkış kodunu verir
 
 ### Requirement: Sorunun adım adım bulunması
-`wirecord doctor` şunları ayrı ayrı kontrol etmelidir (SHALL): WireSock kurulumu, tünel servisi, ayar dosyası, Discord klasörleri, ağın DNS yanıtı (tünel kapalıyken), WARP bağlantısı ve tünel içinden Discord'a erişim.
+`wirecord doctor` şunları ayrı ayrı kontrol etmelidir (SHALL): WireSock kurulumu, tünel servisi, otomatik koruma görevi, ayar dosyası, Discord klasörleri, ağın DNS yanıtı (tünel kapalıyken), WARP bağlantısı ve tünel içinden Discord'a erişim.
 
 #### Scenario: Her şey yolunda
 - **WHEN** tüm kontroller başarılıdır
@@ -50,6 +55,18 @@ Durum bilgisi Windows'un görüntüleme dilinden etkilenmemelidir (MUST NOT).
 #### Scenario: Önceki kontrol başarısız olduğu için devam edilemez
 - **WHEN** servis çalışmadığı için bağlantı kontrolleri yapılamaz
 - **THEN** bu kontroller başarısız değil "atlandı" olarak gösterilir
+
+### Requirement: Duraklatmanın açıklanması
+Tünel duraklatılmışsa `doctor`, nedenin WARP'a ulaşılamaması olduğunu ve kullanıcının yapabileceği adımı göstermelidir (SHALL).
+
+#### Scenario: Tünel duraklatılmışken kontrol yapılır
+- **WHEN** tünel duraklatılmışken `doctor` çalışır
+- **THEN** tünel servisinin yanında WARP'a ulaşılamadığı için duraklatıldığı yazar ve `wirecord up` önerilir
+- **AND** çıkış kodu 0'dan farklı olur
+
+#### Scenario: Koruma görevi eksiktir
+- **WHEN** wirecord kuruludur ama zamanlanmış görev yoktur
+- **THEN** `doctor` bunu sorun olarak gösterir ve `wirecord setup` komutunu önerir
 
 ### Requirement: WireSock uygulaması çakışmasının bulunması
 Tünel servisi, WireSock uygulaması bağlı olduğu için başlayamıyorsa `doctor` bu olasılığı ve çözümünü göstermelidir (SHALL).

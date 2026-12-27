@@ -1,0 +1,36 @@
+version: "2"
+
+linters:
+  # errcheck, govet, ineffassign, staticcheck, unused
+  default: standard
+  enable:
+    - errorlint
+    - unconvert
+  settings:
+    errcheck:
+      # Nothing useful can be done when printing to the console or releasing
+      # a Windows handle fails.
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+        - golang.org/x/sys/windows.CloseHandle
+        - golang.org/x/sys/windows.CloseServiceHandle
+        - (golang.org/x/sys/windows.Token).Close
+        - (golang.org/x/sys/windows/registry.Key).Close
+        - (*golang.org/x/sys/windows/svc/mgr.Mgr).Disconnect
+        - (*golang.org/x/sys/windows/svc/mgr.Service).Close
+  exclusions:
+    rules:
+      # Cloudflare is a name, so it stays capitalized in error texts.
+      - linters: [staticcheck]
+        text: ST1005
+        source: errors\.New\("Cloudflare
+
+formatters:
+  enable:
+    - gofmt
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

@@ -88,6 +88,17 @@ Bilgisayarda wirecord'un kurmadığı bir WireSock istemci servisi varsa `setup`
 - **WHEN** kullanıcı servisin değiştirilmesini onaylamaz
 - **THEN** servis olduğu gibi kalır ve `setup` başarısız çıkış koduyla durur
 
+### Requirement: Otomatik koruma görevinin kurulması
+`setup`, WARP'a ulaşılamadığında tüneli duraklatan zamanlanmış görevi kurmalıdır (SHALL). Görev yönetici izniyle çalıştığı için standart kullanıcılar onu veya çalıştırdığı programı değiştirememelidir (MUST NOT).
+
+#### Scenario: Kurulum tekrarlanır
+- **WHEN** görev zaten varken `setup` tekrar çalışır
+- **THEN** görev güncellenir ve ikinci bir görev oluşmaz
+
+#### Scenario: Standart kullanıcı görevi değiştirmek ister
+- **WHEN** yönetici izni olmayan bir kullanıcı görevi veya çalıştırdığı programı değiştirmeye çalışır
+- **THEN** Windows erişimi reddeder
+
 ### Requirement: Yarım kalan kurulumun açıklanması
 `setup` bir adımda başarısız olursa hangi adımda kaldığını bildirmelidir (SHALL). Tekrar çalıştırıldığında tamamlanan adımları yeniden sormadan kullanmalıdır (SHALL).
 
@@ -96,11 +107,11 @@ Bilgisayarda wirecord'un kurmadığı bir WireSock istemci servisi varsa `setup`
 - **THEN** wirecord WireSock'u yeniden kurmaz ve WARP kaydından devam eder
 
 ### Requirement: Kurulumun geri alınması
-`wirecord remove` yalnızca wirecord'un eklediği servisi, dosyaları ve hesap bilgilerini silmelidir (SHALL).
+`wirecord remove` yalnızca wirecord'un eklediği servisi, zamanlanmış görevi, dosyaları ve hesap bilgilerini silmelidir (SHALL).
 
 #### Scenario: Kaldırma tamamlanır
 - **WHEN** kullanıcı `wirecord remove` çalıştırır ve onaylar
-- **THEN** tünel durur, wirecord'un servisi ve bilgisayardaki dosyaları silinir
+- **THEN** tünel durur, wirecord'un servisi, zamanlanmış görevi ve bilgisayardaki dosyaları silinir
 - **AND** Discord kurulumu ve WireSock uygulamasının profilleri değişmez
 
 #### Scenario: Servis başka bir araca aittir

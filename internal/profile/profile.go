@@ -37,6 +37,29 @@ var maskingLines = map[Masking]string{
 	QUIC:  junkLines + quicLines,
 }
 
+const (
+	maskingStart = "MTU = 1280\r\n"
+	maskingEnd   = "\r\n[Peer]\r\n"
+)
+
+// ErrDamaged means a file was not written by Render.
+var ErrDamaged = errors.New("the tunnel configuration is damaged")
+
+// WithMasking changes only the masking of a configuration from Render, so a
+// start does not depend on Cloudflare's account server.
+func WithMasking(config []byte, masking Masking) ([]byte, error) {
+	extra, ok := maskingLines[masking]
+	if !ok {
+		return nil, fmt.Errorf("unknown masking %q", masking)
+	}
+	head, rest, found := strings.Cut(string(config), maskingStart)
+	_, tail, foundEnd := strings.Cut(rest, maskingEnd)
+	if !found || !foundEnd {
+		return nil, ErrDamaged
+	}
+	return []byte(head + maskingStart + strings.ReplaceAll(extra, "\n", "\r\n") + maskingEnd + tail), nil
+}
+
 var hostName = regexp.MustCompile(`^[A-Za-z0-9.:-]+$`)
 
 // Render writes the configuration WireSock runs. apps are the folders and

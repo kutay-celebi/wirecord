@@ -1,6 +1,7 @@
 package profile
 
 import (
+	"errors"
 	"flag"
 	"net/netip"
 	"os"
@@ -76,5 +77,31 @@ func TestRenderRejectsUnsafeValues(t *testing.T) {
 		if got, err := Render(c, a, m); err == nil {
 			t.Errorf("%s: accepted:\n%s", name, got)
 		}
+	}
+}
+
+func TestWithMaskingEqualsRender(t *testing.T) {
+	render := func(masking Masking) string {
+		config, err := Render(connection(), apps, masking)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(config)
+	}
+	for _, from := range Steps {
+		for _, to := range Steps {
+			got, err := WithMasking([]byte(render(from)), to)
+			if err != nil || string(got) != render(to) {
+				t.Errorf("%s to %s: %v\n%s", from, to, err, got)
+			}
+		}
+	}
+	for _, damaged := range []string{"", "MTU = 1280\r\n", render(Junk)[:120]} {
+		if _, err := WithMasking([]byte(damaged), Plain); !errors.Is(err, ErrDamaged) {
+			t.Errorf("%q: %v, want ErrDamaged", damaged, err)
+		}
+	}
+	if _, err := WithMasking([]byte(render(Plain)), "new"); err == nil {
+		t.Error("an unknown masking was accepted")
 	}
 }

@@ -80,6 +80,9 @@ func TestStandardUserAccess(t *testing.T) {
 		if _, err := os.ReadDir(l.PrivateDir()); !errors.Is(err, fs.ErrPermission) {
 			t.Errorf("list private folder: %v, want permission denied", err)
 		}
+		if found, err := l.HasConfig(); err != nil || !found {
+			t.Errorf("the configuration is not seen: %t, %v", found, err)
+		}
 		if state, err := l.ReadState(); err != nil || state.Masking != "plain" {
 			t.Errorf("read state: %+v, %v", state, err)
 		}

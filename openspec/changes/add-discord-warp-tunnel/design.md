@@ -15,7 +15,7 @@ Gerekçe için bkz. proposal.md, "Why". Tasarımı şu bulgular belirliyor (Wire
 
 **Goals:**
 
-- Kurulumdan sonra wirecord'a ait hiçbir sürecin sürekli çalışmaması
+- Kurulumdan sonra wirecord'a ait hiçbir sürecin sürekli çalışmaması. Otomatik koruma yalnızca kısa süreli kontroller çalıştırır (karar 13).
 - Windows'a özgü kodun dar arayüzlerin arkasında kalması, böylece kalan mantığın Linux'ta test edilebilmesi
 - Her `setup` adımının tekrar çalıştırılabilir olması
 
@@ -69,6 +69,8 @@ Servis durduktan sonra `wiresock-client.exe` süreci yaklaşık 2,2 saniye daha 
 
 winget'in lisans onay parametreleri yalnızca kullanıcı wirecord'un sorusunu onayladıktan sonra verilir. WireSock'u kimin kurduğu durum dosyasına yazılır, `remove` buna bakar.
 
+winget `PATH` üzerinden değil, Windows'un paket kaydından bulunur. `PATH` içindeki `winget.exe` standart kullanıcının değiştirebildiği bir klasördedir ve wirecord winget'i yönetici izniyle çalıştırır. `wiresock-client.exe` de aynı nedenle yalnızca Program Files altında aranır.
+
 ### 3. `wgcf` paketlerini derlemeye dahil etmek
 
 `github.com/ViRb3/wgcf/v2` v2.3.1'e sabitlenir. Yalnızca `cloudflare`, `config` ve `wireguard` paketleri, `internal/warp` içindeki küçük bir arayüzün arkasından kullanılır.
@@ -93,12 +95,14 @@ Yol, sürüm klasörlerinden (`app-1.0.x`) bağımsızdır. `Update.exe` adı ba
 
 ### 5. Bağlantıyı tünelin içinden doğrulamak
 
-`setup`, wirecord'un bir kopyasını `%ProgramFiles%\wirecord\wirecord.exe` olarak yerleştirir ve bu tam yolu `AllowedApps` listesine ekler. `setup`, `up`, `status` ve `doctor`, bu kopyayı gizli bir kontrol komutuyla çalıştırır. Kopya tünelin içinden şunlara bakar:
+`setup`, wirecord'un bir kopyasını `%ProgramFiles%\wirecord\wirecord.exe` olarak yerleştirir ve bu tam yolu `AllowedApps` listesine ekler. `setup`, `up`, `status` ve `doctor`, bu kopyayı gizli `probe-tunnel` komutuyla çalıştırır ve sonucu JSON olarak okur. Kopya tünelin içinden şunlara bakar:
 
 1. `https://www.cloudflare.com/cdn-cgi/trace` yanıtında `warp=on` veya `warp=plus` var mı?
 2. `discord.com` sistem çözümleyicisiyle çözülüp geçerli sertifikayla bağlanılabiliyor mu?
 
-Sonuç dilden bağımsızdır ve ikinci kontrol Discord'un karşılaşacağı DNS yolunu dener. DNS engeli tünel kapalıyken aranır: `discord.com` ağın DNS'i ile çözülür ve sonuç Cloudflare'ın HTTPS üzerinden DNS yanıtıyla karşılaştırılır. Yalnızca sertifikaya bakmak yetmez, çünkü ağ doğru adrese yapılan bağlantıyı da kesebiliyor. Sabit bir engel adresi listesi tutulmaz.
+İkinci kontrol başarısız olursa aynı bağlantı, Cloudflare'ın HTTPS üzerinden verdiği adresle denenir. O çalışırsa neden DNS'tir.
+
+Sonuç dilden bağımsızdır ve ikinci kontrol Discord'un karşılaşacağı DNS yolunu dener. DNS engeli tünel kapalıyken aranır: `discord.com` ağın DNS'i ile çözülür ve sonuç Cloudflare'ın HTTPS üzerinden DNS yanıtıyla karşılaştırılır. Sorgu Windows'un önbelleğini atlar, çünkü orada tünel açıkken alınmış doğru bir yanıt kalmış olabilir. Adresler hiç uyuşmuyorsa ve gelen adres Discord'un sertifikasını gösteremiyorsa yanıt yanlış sayılır. Yalnızca sertifikaya bakmak yetmez, çünkü ağ doğru adrese yapılan bağlantıyı da kesebiliyor. Sabit bir engel adresi listesi tutulmaz.
 
 - **Alternatif, servis günlüğünü okumak:** Biçimi belgelenmemiş ve her başlangıçta üzerine yazılıyor.
 - **Alternatif, yalnızca servis durumuna bakmak:** Tünelin kurulduğunu göstermez.
@@ -115,11 +119,17 @@ Kopya Program Files altında olduğundan standart kullanıcı onu değiştirip k
 
 `S1`-`S4` ve `H1`-`H4` kullanılmaz: sunucu tarafında da aynı ayarı gerektirirler ve WARP bunu desteklemez. Açılışta saklanan basamak doğrudan kullanılır.
 
+Her basamağa bağlanması için 15 saniye verilir. Hiçbiri çalışmazsa servis durdurulur ve son çalışan ayar dosyaya geri yazılır. Böylece geçici bir internet kesintisi çalışan ayarı bozmaz ve bağlantısız bir tünel bilgisayarın DNS sorgularını tutmaz.
+
 - **Alternatif, `-fallback-config`:** Yeniden denemeyi servise bırakırdı, ama aracın yardım metnine göre geçiş yaklaşık 200 saniye sürebilir.
 
 ### 7. Yönetici izni ve hedef kullanıcı
 
-Sorular ve Discord yolunun belirlenmesi izinsiz süreçte yapılır. Ardından wirecord kendini `runas` ile yeniden başlatır ve kullanıcı kimliğini (SID) aktarır. İlerleme ve sonuç bir named pipe üzerinden ilk terminale döner.
+Hedef kullanıcı izinsiz süreçte belirlenir ve gerekirse orada onaylanır. Ardından wirecord kendini `runas` ile yeniden başlatır ve kullanıcı kimliğini (SID) ve dili aktarır. İzinli sürecin çıktısı, hataları ve soruları named pipe'lar üzerinden ilk terminale bağlanır.
+
+Diğer sorular izinli süreçte sorulur. Hesap dosyasını yalnızca o okuyabildiği için Cloudflare şartlarının yeniden sorulması gerekip gerekmediğini de yalnızca o bilir.
+
+Pipe'lara yalnızca kullanıcının kendisi, yöneticiler ve SYSTEM bağlanabilir. İlk süreç bağlananın kendi başlattığı süreç olduğunu kontrol eder. İzinli süreç bağlanırken kimliğinin kullanılmasına izin vermez.
 
 İzinli süreç gelen değere güvenmez: profil klasörünü SID üzerinden kendisi çözer. Terminal baştan yönetici olarak açılmışsa hedef, oturumu açık kullanıcıdır. İkisi farklıysa onay istenir.
 
@@ -129,8 +139,15 @@ Sorular ve Discord yolunun belirlenmesi izinsiz süreçte yapılır. Ardından w
 |---|---|---|
 | `%ProgramData%\wirecord\private\wirecord.conf` | WireGuard ayarı ve private key | SYSTEM, Administrators |
 | `%ProgramData%\wirecord\private\account.json` | WARP hesap bilgileri | SYSTEM, Administrators |
-| `%ProgramData%\wirecord\state.json` | Gizli olmayan durum: hedef kullanıcı, maskeleme basamağı, WireSock'u kimin kurduğu, tamamlanan adımlar | Herkes okur, yalnızca SYSTEM ve Administrators yazar |
+| `%ProgramData%\wirecord\state.json` | Gizli olmayan durum: hedef kullanıcı, maskeleme basamağı, WireSock'u kimin kurduğu, korumanın tüneli ne zaman duraklattığı | Herkes okur, yalnızca SYSTEM ve Administrators yazar |
 | `%ProgramFiles%\wirecord\wirecord.exe` | Kontrol kopyası | Program Files varsayılanı |
+| `%ProgramFiles%\wirecord\wirecord-guard.exe` | Koruma kopyası, tünelin dışında | Program Files varsayılanı |
+
+Tamamlanan kurulum adımları ayrıca yazılmaz. Her adım işinin yapılıp yapılmadığını kendisi anlar, bu yüzden `setup` güvenle tekrarlanır.
+
+`up` ayar dosyasındaki yalnızca maskeleme satırlarını değiştirir ve Cloudflare'ın hesap sunucusuna bağlanmaz.
+
+Çalışan bir program Windows'ta silinemez. `remove` kurulu kopyadan çalıştırılırsa kopya Windows'un geçici klasörüne taşınır ve sonraki açılışta silinir.
 
 Gizli bilgi içermeyen `state.json` ayrı tutulur, çünkü `status` ve `doctor` yönetici izni olmadan çalışmalıdır.
 
@@ -140,11 +157,11 @@ Gizli bilgi içermeyen `state.json` ayrı tutulur, çünkü `status` ve `doctor`
 
 ### 9. Servisin sahibini anlamak
 
-`wiresock-client-service` adı sabittir ve başka araçlar da aynı servisi kurmuş olabilir. Servisin komut satırı wirecord'un `.conf` yolunu içeriyorsa servis wirecord'undur. Aksi hâlde `setup` onay ister, `remove` dokunmaz.
+`wiresock-client-service` adı sabittir ve başka araçlar da aynı servisi kurmuş olabilir. Servisin komut satırındaki `-config` değeri wirecord'un `.conf` yoluysa servis wirecord'undur. Aksi hâlde `setup` onay ister, `remove` dokunmaz.
 
 ### 10. WireSock uygulamasıyla çakışma
 
-Uygulamanın servisleri bağlantı yokken de çalıştığı için servis durumu yeterli değildir. Uygulama kuruluysa ve bağlı olmadığı kesin anlaşılamıyorsa kullanıcıya sorulur. `status` metni Windows diline göre ayrıştırılmaz. Onay gelirse `wiresock-connect-cli disconnect` çalıştırılır ve sonuç çıkış koduna değil, kendi servisimizin bağlanabilmesine göre değerlendirilir.
+Uygulamanın servisleri bağlantı yokken de çalıştığı için servis durumu yeterli değildir. Uygulama kuruluysa ve bağlı olmadığı kesin anlaşılamıyorsa kullanıcıya sorulur. `status` metni Windows diline göre ayrıştırılmaz. Bunun yerine `list` çıktısındaki profil adlarından biri `status` çıktısında geçiyor mu diye bakılır: uygulama bağlıyken veya bağlanırken profilin adını yazar, bağlı değilken yazmaz. Profil listesi okunamıyorsa durum bilinmiyor sayılır ve kullanıcıya sorulur. Onay gelirse `wiresock-connect-cli disconnect` çalıştırılır ve sonuç çıkış koduna değil, kendi servisimizin bağlanabilmesine göre değerlendirilir.
 
 Deneme 1.6'ya göre uygulama bağlıyken servis başlamaz ve sonradan kendiliğinden denemez. Bu yüzden `up` ve `setup` servisi başlatmadan önce çakışmayı kontrol eder, `doctor` da başlamamış servis ile kurulu uygulamayı birlikte görürse bu nedeni önerir. Kontrol programının yolu uygulamanın listesinde olmadığından, uygulama Discord'u taşırken `status` yanlışlıkla "bağlı" demez.
 
@@ -154,7 +171,7 @@ Deneme 1.6'ya göre uygulama bağlıyken servis başlamaz ve sonradan kendiliği
 
 - **Alternatif, yalnızca Discord adları için Windows DNS kuralı:** Diğer sorguları korurdu, ama Windows'un DNS ayarlarını değiştirir ve DNS'i yolda değiştiren ağlarda çalışmayabilir.
 
-`setup` ve `up`, servis başladıktan sonra ve bağlantı kontrolünden önce Windows'un DNS önbelleğini temizler. Yoksa tünelden önce alınan yanlış yanıt süresi dolana kadar Discord'u engeller.
+`setup` ve `up`, servis başladıktan sonra ve bağlantı kontrolünden önce Windows'un DNS önbelleğini temizler. Yoksa tünelden önce alınan yanlış yanıt süresi dolana kadar Discord'u engeller. Çalışan bir program tünel DNS'i devralmadan hemen önce yanlış yanıtı yeniden önbelleğe sokabilir. Bu yüzden WARP bağlıyken Discord hâlâ DNS nedeniyle açılmıyorsa önbellek bir kez daha temizlenir.
 
 ### 12. Kod düzeni
 
@@ -166,16 +183,54 @@ internal/discord/      hedef kullanıcı ve klasörler
 internal/wiresock/     bulma, winget, servis, uygulama çakışması
 internal/probe/        tünel içi ve dışı kontroller
 internal/elevate/      yönetici izni ve named pipe
-internal/store/        dosyalar, izinler, state.json
+internal/store/        dosyalar, izinler, kilit, state.json
+internal/schedule/     zamanlanmış görevler
 internal/i18n/         Türkçe ve İngilizce metinler
 ```
 
 Windows çağrıları `_windows.go` dosyalarında kalır. Komut akışları arayüzler üzerinden sahte uygulamalarla test edilir.
 
+### 13. WARP'a ulaşılamadığında otomatik koruma
+
+Tüm DNS sorguları tünelden geçtiği için, servis çalışırken WARP'a ulaşılamazsa hiçbir program ad çözemez (deneme 7). Kullanıcı bu soruna karşı otomatik korumayı 2026-12-27'de seçti.
+
+`setup`, SYSTEM olarak çalışan iki zamanlanmış görev kurar. Görevler işlerini bitirince kapanan gizli komutları çalıştırır:
+
+- `wirecord-guard`: bilgisayar açıldığında ve 2 dakikada bir, `guard` komutu
+- `wirecord-guard-network`: ağ bağlantısı kurulduğunda, `guard-network` komutu
+
+İki ayrı görev gerekir, çünkü bir görev kendisini neyin başlattığını programa söyleyemez ve ağ değişikliğinde 30 dakikalık bekleme atlanır.
+
+Görevler `%ProgramFiles%\wirecord\wirecord-guard.exe` kopyasını çalıştırır. Bu kopya `AllowedApps` listesinde değildir. Listedeki kopya kullanılsaydı korumanın kendi internet kontrolü de WARP'a ulaşamayan tünele girer ve hep "internet yok" derdi. WARP kontrolünü yine listedeki kopya yapar.
+
+`guard` her çalıştığında duruma göre davranır:
+
+| Durum | Davranış |
+|---|---|
+| Servis çalışıyor, WARP bağlı | Hiçbir şey yapmaz |
+| Servis çalışıyor, WARP 15 saniye boyunca yanıt vermiyor, internet de yok | Hiçbir şey yapmaz. İnternet gelince tünel kendiliğinden bağlanır |
+| Servis çalışıyor, WARP 15 saniye boyunca yanıt vermiyor, internet var | Servisi durdurur ve duraklatma zamanını `state.json` dosyasına yazar |
+| Tünel duraklatılmış, ağ yeni bağlandı veya son denemeden 30 dakika geçti | Servisi başlatır, 15 saniyede bağlanmazsa yeniden durdurur |
+| Tünel duraklatılmamış, servis kapalı | Hiçbir şey yapmaz. Kullanıcı `down` çalıştırmıştır |
+
+İnternetin olup olmadığına `1.1.1.1` adresine HTTPS ile bağlanarak bakılır, çünkü bu DNS gerektirmez.
+
+`guard` yalnızca saklanan maskeleme basamağını dener. Diğer basamakları denemek DNS'i 45 saniyeye kadar kesebilir, bunu kullanıcının başlattığı `up` yapar. `down` duraklatmayı kaldırır. `up` ve `setup` bağlanırsa duraklatmayı kaldırır, hiçbir basamak bağlanamazsa tüneli duraklatır. Böylece ağ değişince tünel yeniden denenir. `status` ve `doctor` tünelin neden duraklatıldığını ve ne zaman yeniden deneneceğini gösterir.
+
+Yönetici izinli komutlar ve `guard`, `private` klasöründeki bir kilit dosyasını kullanır. Kilit doluysa `guard` hemen çıkar. Görev, `state.json` ve kopya yalnızca yöneticiler tarafından değiştirilebilir, çünkü `guard` SYSTEM olarak çalışır.
+
+DNS, WARP koptuktan sonra en fazla yaklaşık 2,5 dakika, her yeniden denemede de 15 saniye kesik kalabilir. Bu, sorunu tamamen önlemez ama kullanıcı bir şey yapmadan düzeltir.
+
+- **Alternatif, sürekli çalışan kendi servisimiz:** Kopmayı daha hızlı fark ederdi, ama sürekli çalışan süreç olmaması hedefini bozar.
+- **Alternatif, `-fallback-config` ile `DNS` satırı olmayan ikinci bir ayar:** Yardım metnine göre geçiş yaklaşık 200 saniye sürebilir ve asıl ayara nasıl dönüldüğü belgelenmemiş.
+- **Alternatif, yalnızca belgelemek:** Tünel her açılışta yeniden başladığı için sorun, WARP'ı engelleyen ağlarda sürekli tekrarlanır.
+
 ## Risks / Trade-offs
 
+- [Koruma, WARP geçici olarak yanıt vermediğinde tüneli gereksiz yere durdurabilir] → 15 saniyelik bekleme ve internet kontrolü bunu azaltır, tünel ağ değişince veya en geç 30 dakikada yeniden denenir.
+- [Duraklatılmış tünelde Discord engelli kalır] → `status` ve `doctor` nedeni gösterir ve maskelemeyi de deneyen `wirecord up` komutunu önerir.
 - [Tüm DNS sorguları tünele girdiği için yerel cihaz adları çözülemeyebilir] → `setup` ve README bunu söyler ve IP adresini önerir.
-- [Açılışta bir program servisten önce `discord.com` adını sorarsa yanlış yanıt önbellekte kalabilir] → 8.1 yeniden başlatma denemesinde kontrol edilir. Kullanıcı `wirecord up` ile önbelleği temizleyebilir, bu yüzden `up` tünel açıkken de önbelleği temizler.
+- [Açılışta bir program servisten önce `discord.com` adını sorarsa yanlış yanıt önbellekte kalabilir] → 9.1 yeniden başlatma denemesinde kontrol edilir. Kullanıcı `wirecord up` ile önbelleği temizleyebilir, bu yüzden `up` tünel açıkken de önbelleği temizler.
 - [Cloudflare kayıt API'si değişebilir veya kaydı reddedebilir] → `wgcf` sürümü sabitlenir ve sarmalanır, hesap bir kez açılıp saklanır, açık hata mesajı verilir.
 - [Cloudflare resmi olmayan istemcileri engelleyebilir] → README bunu açıkça yazar. Teknik bir garanti verilmez.
 - [WireSock güncellemesi davranışı değiştirebilir] → `doctor` WireSock sürümünü gösterir, README denenmiş sürümü yazar.
@@ -247,6 +302,64 @@ Bu ağ sade WireGuard'ı engellemediği için maskelemenin gerçek bir engeli a�
 - `Çağrı Işık` adlı bir kullanıcı klasörü UTF-8 ayar dosyasıyla eşleşti, Windows-1254 ile eşleşmedi. Dosya bu yüzden UTF-8 yazılır.
 - Bozuk anahtar `wiresock-client` tarafından reddedildi, ama `Jmin = 5000` gibi geçersiz bir değer sessizce kabul edildi. Maskeleme değerleri bu yüzden kodda sabittir ve testle korunur.
 - Servis durduktan hemen sonra yeniden başlatılırsa hata veriyor. Eski sürecin kapanması dört ölçümde 2,2 saniye sürdü; beklenince dört başlatmanın dördü de ilk denemede çalıştı.
+
+### 5.1, 5.2 ve 5.4 Gerçek servis
+
+`internal/wiresock` geliştirme makinesinde yönetici izniyle denendi. Servis rastgele anahtarlarla çalıştı, bu yüzden deneme yalnızca servis davranışını gösterir, tünel bağlantısını göstermez.
+
+- CLI paketi winget'in paket klasöründeki kopyasıyla kuruldu, ikinci çağrı yeniden sormadı ve kurmadı. Temiz bir sanal makinede henüz denenmedi.
+- Uygulama bağlıyken ret verilince bağlı kaldı, onay verilince bağlantısı kesildi.
+- Zorla kapatılan servis 5,0 saniye sonra kendiliğinden geri geldi. Normal durdurmadan sonra geri gelmedi.
+- Durdurup hemen başlatma iki denemede de hatasız çalıştı (2,2 ve 2,7 saniye).
+- Çalışan servisin üzerine tekrarlanan kurulum tek servis bıraktı.
+
+### 6.1 ve 6.2 Bağlantı ve DNS kontrolü
+
+Deneme, WireSock uygulaması ve kullanıcının kendi profiliyle yapıldı. Profil `Discord.exe` adını tünellediği için wirecord'un bu adla çalışan kopyası tünelin içindeydi.
+
+- Tünel içi kontrol listedeki kopyada `warp=on` ve Discord erişimi, başka adlı kopyada `warp=off` gösterdi. Uygulama kapalıyken listedeki kopya da `warp=off` gösterdi.
+- Tünel kapalıyken ağın `discord.com` yanıtı "yanlış" olarak bulundu, tünel açıkken "doğru" görüldü.
+- Tünel kapalıyken önbelleğe ağın verdiği `2a01:358:4014:a00::3` adresi girdi ve tünel yeniden açıldıktan sonra da kaldı. Cloudflare'a göre `discord.com` adının IPv6 adresi yok. Önbellek temizlenince adres silindi.
+- Bu denemede önbellekte doğru IPv4 adresleri de vardı, bu yüzden Discord yanlış adrese rağmen açıldı. Yalnızca yanlış adres varken Discord'un engellendiği 1.2'de görülmüştü.
+- `ipconfig /flushdns` bu Windows sürümünde yönetici izni istiyor. Önbelleği yalnızca `setup` ve `up` temizlediği için bu yeterli.
+
+### 7. Komutların tamamı
+
+Geliştirme makinesinde gerçek `setup`, `status`, `doctor`, `down`, `up` ve `remove` çalıştırıldı.
+
+- Lisans reddedilince `setup` WireSock'u kurmadan durdu. İkinci çalıştırma kaldığı yerden devam etti, WireSock kurulumu ve WARP kaydı dahil 16 saniyede bağlandı.
+- İzinli sürecin ilerlemesi, soruları ve çıkış kodu ilk terminalde göründü.
+- `doctor` tünel kapalıyken ağın DNS engelini buldu.
+- `remove` kurulu kopyadan çalıştırıldı. Servis, iki klasör ve WireSock istemcisi silindi, WireSock uygulaması ve `wgcf-profile` kaldı. Taşınan kopya sonraki açılışta silinmek üzere kaydedildi, silindiği henüz görülmedi.
+- İzin penceresinin reddedilmesi denenemedi: bu makinede UAC yöneticilere sormadan izin veriyor (`ConsentPromptBehaviorAdmin = 0`).
+- **WARP'a ulaşılamadığında bilgisayardaki tüm programların DNS'i kesiliyor.** WARP adresleri güvenlik duvarıyla engellenip servis yeniden başlatıldı. Dış programların DNS sorguları 5. ve 30. saniyede zaman aşımına uğradı, IP adresiyle bağlantıları çalıştı. Engel kalkınca 8 saniye içinde düzeldi. Bu, "İnternet erişiminin tünele bağlanmaması" gereksinimini bozuyordu. Karar 13 bunun için eklendi, gereksinim de 3 dakikalık sınırla yeniden yazıldı.
+- Kural, çalışan tünelin açık bağlantısını kesmedi. Bu yüzden bağlantı kurulduktan sonraki kopma ayrıca ölçülemedi.
+
+### 8. Otomatik koruma
+
+Geliştirme makinesinde gerçek kurulumla denendi. WARP adresleri güvenlik duvarı kuralı ve geçici ağ yollarıyla engellendi.
+
+**Varsayımlar (8.1)**
+
+- SYSTEM olarak çalışan kontrol kopyası tünelin içinde (`warp=on`), `wirecord-guard.exe` dışında (`warp=off`) göründü.
+- Wi-Fi yeniden bağlanınca Windows 10000 numaralı olayı yazdı ve koruma servisi bir saniye sonra başlattı.
+- Kurulu bağlantı engellendiğinde tünel hemen kopmadı. DNS'in kesildiği, engelden 167 saniye sonra görüldü.
+
+**Görevler (8.3)**
+
+- Tekrarlanan `setup` ikinci görev oluşturmadı. `schtasks`, iki tetikleyicisi olan `wirecord-guard` görevini iki satırda listeler.
+- Yönetici izni olmadan görevi kapatmak, silmek ve koruma kopyasını değiştirmek reddedildi. `remove` sonrası görev kalmadı.
+
+**WARP engelliyken (8.5)**
+
+| Durum | Servisin durdurulması | Sonrası |
+|---|---|---|
+| Bağlantı kuruluyken engellendi | Engelden 180 saniye, DNS kesintisinin görülmesinden 13 saniye sonra | Engel kalkıp Wi-Fi yeniden bağlanınca tünel kendiliğinden başladı |
+| Servis engelliyken başladı | Başladıktan 22 saniye sonra | `status` ve `doctor` duraklatmayı gösterdi, engel kalkınca `up` bağlandı |
+
+- Her iki durumda da DNS, kullanıcı bir şey yapmadan düzeldi. Tek bir DNS sorgusu 10 saniyeden uzun beklediği için kesintinin süresi tam ölçülemedi.
+- İki denemede de koruma kontrolü, DNS kesildikten kısa süre sonraya denk geldi. En kötü durum olan yaklaşık 2,5 dakika hesaplandı, ölçülmedi.
+- İlk denemede servis, duraklatma `state.json` dosyasına yazılmadan durduruldu ve `status` kısa süre "kapalı" dedi. Sıra değiştirildi: önce durum yazılır, sonra servis durdurulur. İkinci deneme düzeltilmiş kodla yapıldı.
 
 ### 1.8 Kararlara etkisi ve temizlik
 

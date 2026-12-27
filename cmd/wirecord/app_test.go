@@ -22,6 +22,12 @@ func TestHelpListsEveryCommand(t *testing.T) {
 			t.Errorf("%v: code %d, stderr %q", args, code, errOut)
 		}
 		for _, c := range defaultCommands() {
+			if c.summary == "" {
+				if strings.Contains(out, c.name) {
+					t.Errorf("%v: the internal command %s is listed", args, c.name)
+				}
+				continue
+			}
 			if !strings.Contains(out, c.name) || !strings.Contains(out, i18n.English.Text(c.summary)) {
 				t.Errorf("%v: %s or its description is missing", args, c.name)
 			}

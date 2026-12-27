@@ -97,11 +97,35 @@ Tünel bilgisayarla birlikte kendiliğinden başlamalıdır (SHALL). Bunun için
 - **THEN** komut başarılı biter
 
 ### Requirement: İnternet erişiminin tünele bağlanmaması
-Tünel kesildiğinde veya durduğunda diğer uygulamaların internet erişimi etkilenmemelidir (MUST NOT).
+Tünel durduğunda diğer uygulamaların internet erişimi etkilenmemelidir (MUST NOT). İnternet varken WARP'a ulaşılamazsa wirecord tüneli duraklatmalı ve diğer uygulamaların internet erişimi, kullanıcı bir şey yapmadan 3 dakika içinde düzelmelidir (SHALL).
 
-#### Scenario: WARP bağlantısı kopar
-- **WHEN** tünel beklenmedik şekilde kesilir
+#### Scenario: Tünel durur
+- **WHEN** tünel servisi durur
 - **THEN** tarayıcı ve diğer uygulamalar internete bağlanmaya devam eder
+
+#### Scenario: WARP'a ulaşılamaz
+- **WHEN** tünel açıkken internet vardır ama WARP'a ulaşılamaz
+- **THEN** wirecord tüneli duraklatır
+- **AND** diğer uygulamalar en geç 3 dakika içinde yeniden ad çözebilir
+
+#### Scenario: İnternet tamamen kesilir
+- **WHEN** tünel açıkken internet bağlantısı da yoktur
+- **THEN** tünel duraklatılmaz ve internet geri gelince kendiliğinden bağlanır
+
+### Requirement: Duraklatılan tünelin yeniden denenmesi
+Wirecord, duraklattığı tüneli ağ yeniden bağlandığında ve en geç 30 dakikada bir kendiliğinden yeniden denemelidir (SHALL). Deneme başarısız olursa tünel yeniden duraklatılmalıdır (SHALL). Kullanıcının `wirecord down` ile kapattığı tünel bu yolla başlatılmamalıdır (MUST NOT).
+
+#### Scenario: WARP'a izin veren ağa geçilir
+- **WHEN** tünel duraklatılmışken bilgisayar WARP'a ulaşılabilen bir ağa bağlanır
+- **THEN** tünel, kullanıcı hiçbir komut çalıştırmadan yeniden başlar
+
+#### Scenario: WARP'a hâlâ ulaşılamaz
+- **WHEN** duraklatılmış tünel yeniden denenir ve WARP 15 saniye içinde yanıt vermez
+- **THEN** tünel yeniden duraklatılır
+
+#### Scenario: Tüneli kullanıcı kapatmıştır
+- **WHEN** kullanıcı `wirecord down` çalıştırmıştır ve bilgisayar başka bir ağa bağlanır
+- **THEN** tünel sonraki bilgisayar açılışına kadar kapalı kalır
 
 ### Requirement: Engellenen bağlantıda maskelemeye geçiş
 `setup` ve `up` önce sade WireGuard bağlantısını denemelidir (SHALL). Bağlantı doğrulanamazsa trafik maskeleme ayarlarını denemeli ve çalışan ayarı sonraki açılışlar için saklamalıdır (SHALL).
