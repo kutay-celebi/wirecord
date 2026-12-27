@@ -1,0 +1,47 @@
+name: Hata bildir / Report a bug
+description: Bir şey çalışmıyor veya beklediğin gibi davranmıyor. / Something does not work as expected.
+labels: ["type: bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Önce [Sorun giderme](https://kutay-celebi.github.io/wirecord/troubleshooting/) sayfasına bak. Türkçe veya İngilizce yazabilirsin.
+
+        Check the [troubleshooting](https://kutay-celebi.github.io/wirecord/en/troubleshooting/) page first. You can write in Turkish or English.
+
+        `C:\ProgramData\wirecord\private` klasöründeki dosyaları paylaşma, hesabının gizli anahtarını içerirler. / Do not share the files in this folder, they contain your account's private key.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Ne oldu? / What happened?
+      description: Ne yaptığını, ne beklediğini ve ne olduğunu yaz. / Write what you did, what you expected and what happened.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: "`wirecord doctor` çıktısı / output"
+      description: "`C:\\Program Files\\wirecord` klasöründe terminal açıp `.\\wirecord doctor` çalıştır. Kurulum tamamlanmadıysa `wirecord.exe` dosyasını indirdiğin klasörde çalıştır. / Open a terminal in that folder and run the command. If setup did not finish, run it in the folder you downloaded `wirecord.exe` to."
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: wirecord sürümü / version
+      description: "`.\\wirecord version`"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows sürümü / version
+      description: "`winver`"
+      placeholder: Windows 11 25H2
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Ek bilgi / Anything else
+      description: Ekran görüntüsü, ağın türü (ev, okul, iş) veya açık olan başka bir VPN. / Screenshots, the kind of network (home, school, work) or another VPN that is on.
