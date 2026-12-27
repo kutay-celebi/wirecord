@@ -7,27 +7,27 @@ description: Discord açılmadığında veya internet kesildiğinde ne yapmalıs
 
 Saatin yanındaki ikona sağ tıkla.
 
-- **Yeniden bağlan** görünüyorsa onu seç. Ağın bağlantıyı engelliyorsa wirecord tüneli gizleyen ayarları da dener.
-- Görünmüyorsa **Kapat**'ı seç ve wirecord'u Başlat menüsünden yeniden aç. Eski DNS kayıtları da temizlenir.
+- **Yeniden bağlan** seçeneği varsa ona tıkla. Ağın bağlantıyı engelliyorsa wirecord tüneli gizleyen ayarları da dener.
+- Yoksa **Kapat**'ı seç ve wirecord'u Başlat menüsünden yeniden aç. Bu, eski DNS kayıtlarını da temizler.
 
 ## Hiçbir site açılmıyor
 
-Bulunduğun ağda Cloudflare WARP'a ulaşılamıyor olabilir. En fazla 3 dakika bekle, wirecord tüneli duraklatır ve diğer programların interneti geri gelir. Beklemek istemezsen ikonun menüsünden **Kapat**'ı seç.
+Bağlandığın ağda Cloudflare WARP'a ulaşılamıyor olabilir. Bu durumda wirecord en fazla 3 dakika içinde tüneli duraklatır, diğer programlarının interneti de geri gelir. Beklemek istemezsen ikonun menüsünden **Kapat**'ı seç.
 
 ## Yazıcı, modem veya NAS adıyla açılmıyor
 
-Tünel açıkken yerel cihazların adları çalışmayabilir. Cihaza IP adresiyle bağlan ya da wirecord'u geçici olarak kapat.
+Tünel açıkken evdeki veya iş yerindeki cihazlar adlarıyla bulunamayabilir. Cihaza IP adresiyle bağlan ya da işin bitene kadar wirecord'u kapat.
 
 ## WireSock uygulaması yüzünden tünel başlamıyor
 
-Aynı anda yalnızca bir tünel çalışabilir. WireSock uygulamasının bağlantısını kes, ayarlarından otomatik bağlanmayı kapat ve ikonun menüsünden **Yeniden bağlan**'ı seç.
+Aynı anda yalnızca bir tünel çalışabilir. WireSock uygulamasında bağlantıyı kes ve ayarlardan otomatik bağlanmayı kapat. Sonra wirecord ikonunun menüsünden **Yeniden bağlan**'ı seç.
 
 ## Hâlâ çalışmıyor
 
-`C:\Program Files\wirecord` klasöründe terminal aç ve sorunu wirecord'a buldur:
+`C:\Program Files\wirecord` klasöründe terminal aç ve şu komutu çalıştır, sorunu wirecord arasın:
 
 ```powershell
 .\wirecord doctor
 ```
 
-`SORUN` yazan satırda ne yapman gerektiği de yazar. `ATLANDI`, o kontrolün şu an yapılamadığını gösterir.
+`SORUN` ile işaretli satırlarda ne yapman gerektiği de yazar. `ATLANDI` görürsen o kontrol şu an yapılamıyor demektir.

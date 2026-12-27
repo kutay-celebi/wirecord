@@ -7,7 +7,7 @@ You don't need to read this page to use wirecord.
 
 ## Terminal commands
 
-You can also do everything in a terminal. Open a normal terminal in the folder that contains `wirecord.exe` before setup, and in `C:\Program Files\wirecord` after it.
+You can also do everything in a terminal, and it doesn't have to run as administrator. Before setup, open it in the folder that contains `wirecord.exe`. After setup, use `C:\Program Files\wirecord`.
 
 | Command              | What it does                             |
 | -------------------- | ---------------------------------------- |
@@ -19,25 +19,25 @@ You can also do everything in a terminal. Open a normal terminal in the folder t
 | `.\wirecord remove`  | Removes wirecord                         |
 | `.\wirecord version` | Shows the version of wirecord            |
 
-If **Open at startup** is on, a tunnel stopped with `down` starts again after a restart. Otherwise it stays off until you start it.
+If you stop the tunnel with `down` and **Open at startup** is on, it starts again after a restart. Otherwise it stays off until you start it.
 
 ## Automatic protection
 
-While the tunnel is on, DNS queries go through WARP. On a network that cannot reach WARP, no program could open websites by name. To prevent this, wirecord runs a short check when the computer starts, when it connects to a network, and every 2 minutes. The check is done by a Windows service named `wirecord`, which setup adds.
+While the tunnel is on, DNS queries go through WARP. If your network can't reach WARP, no program can open websites by name. So that you aren't left without internet, wirecord runs a short check when the computer starts, when it connects to a network, and every 2 minutes. A Windows service named `wirecord`, added during setup, does this.
 
-- If the internet works but WARP cannot be reached, the tunnel is paused. Other programs are back to normal within 3 minutes, but Discord may stay blocked.
-- A paused tunnel is tried again when you connect to a new network and every 30 minutes. Each try can interrupt DNS for about 15 seconds.
-- A tunnel that you stopped from the icon's menu or with `.\wirecord down` is not started this way.
+- If the internet works but WARP can't be reached, the service pauses the tunnel. Your other programs are back to normal within 3 minutes, but Discord may stay blocked.
+- It tries a paused tunnel again when you connect to a new network and every 30 minutes. Each try can interrupt DNS for about 15 seconds.
+- If you stopped the tunnel yourself, from the icon's menu or with `.\wirecord down`, it leaves it alone.
 
 The checks send short requests to `cloudflare.com` and `discord.com`.
 
 ## DNS rule
 
-While the tunnel is on, wirecord tells Windows to look up only Discord's names at Cloudflare (`1.1.1.1`). Discord then finds the right address even when the computer is connected to two networks at once. The rule is removed when the tunnel stops. The DNS settings of your network adapters do not change.
+While the tunnel is on, wirecord tells Windows to look up only Discord's names at Cloudflare (`1.1.1.1`). That way Discord finds the right address even when your computer is connected to two networks at once. wirecord removes the rule when the tunnel stops and never touches the DNS settings of your network adapters.
 
 ## Administrator permission
 
-Setup, updates and removal ask for administrator permission. Starting and stopping the tunnel does not, for the user who set up wirecord, because the `wirecord` service does it. Other users of the computer see the permission window for these actions. `status` and `doctor` never ask and never change anything.
+Setup, updates and removal ask for administrator permission. If you are the one who set up wirecord, you can start and stop the tunnel without being asked, because the `wirecord` service does it for you. Other users of the computer do see the permission window. `status` and `doctor` never ask and never change anything.
 
 ## Files
 
@@ -49,10 +49,10 @@ Setup, updates and removal ask for administrator permission. Starting and stoppi
 
 You can delete the downloaded `wirecord.exe` after setup.
 
-`wirecord` is also listed in the startup apps in Task Manager. If you turn it off there, the icon does not appear when you sign in, but the tunnel still starts according to **Open at startup**.
+You will also find `wirecord` among the startup apps in Task Manager. If you turn it off there, the icon won't appear when you sign in, but the tunnel still follows the **Open at startup** setting.
 
 :::caution
-Never share the files in the `private` folder. They contain your account's secret key.
+Never share the files in the `private` folder. Your account's secret key is in them.
 :::
 
 ## Exit codes
@@ -67,4 +67,4 @@ Never share the files in the `private` folder. They contain your account's secre
 
 ## Language and version
 
-The output is in Turkish if Windows is in Turkish, otherwise in English. wirecord was tested with WireSock 3.10.1.
+wirecord speaks Turkish if your Windows is in Turkish, and English otherwise. It was tested with WireSock 3.10.1.

@@ -24,6 +24,10 @@ run = "goreleaser release --snapshot --clean"
 description = "Format the Go code"
 run = "golangci-lint fmt"
 
+[tasks.notices]
+description = "Rebuild the licenses of the software and fonts inside wirecord.exe"
+run = ".github/third-party-notices.sh > THIRD_PARTY_NOTICES.txt"
+
 [tasks.resources]
 description = "Rebuild the icon, manifest and file properties that go build puts into wirecord.exe"
 run = "go run github.com/tc-hib/go-winres@v0.3.3 make --in winres/winres.json --arch amd64 --out cmd/wirecord/rsrc"
