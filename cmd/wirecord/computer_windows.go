@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"io"
 	"os"
 	"os/exec"
@@ -10,11 +9,12 @@ import (
 
 	"golang.org/x/sys/windows"
 
+	"wirecord/internal/daemon"
 	"wirecord/internal/desktop"
 	"wirecord/internal/discord"
 	"wirecord/internal/elevate"
+	"wirecord/internal/nameserver"
 	"wirecord/internal/probe"
-	"wirecord/internal/schedule"
 	"wirecord/internal/store"
 	"wirecord/internal/tray"
 	"wirecord/internal/wiresock"
@@ -24,7 +24,6 @@ type windowsComputer struct {
 	store.Layout
 	wiresock.Windows
 	program string
-	guard   string
 }
 
 func thisComputer() (computer, error) {
@@ -36,11 +35,7 @@ func thisComputer() (computer, error) {
 	if err != nil {
 		return nil, err
 	}
-	guard, err := store.GuardPath()
-	if err != nil {
-		return nil, err
-	}
-	return windowsComputer{Layout: layout, program: program, guard: guard}, nil
+	return windowsComputer{Layout: layout, program: program}, nil
 }
 
 func (windowsComputer) Elevated() bool { return elevate.Active() }
@@ -62,14 +57,8 @@ func (windowsComputer) HasMatch(pattern string) bool          { return discord.H
 
 func (c windowsComputer) ProgramPath() string { return c.program }
 
-func (c windowsComputer) InstallProgram() error {
-	return errors.Join(store.InstallProgram(c.program), store.InstallProgram(c.guard))
-}
-
-func (c windowsComputer) RemoveProgram() error {
-	return errors.Join(store.RemoveProgram(c.guard), store.RemoveProgram(c.program))
-}
-
+func (c windowsComputer) InstallProgram() error             { return store.InstallProgram(c.program) }
+func (c windowsComputer) RemoveProgram() error              { return store.RemoveProgram(c.program) }
 func (c windowsComputer) IsInstalledProgram() (bool, error) { return store.IsThisProgram(c.program) }
 func (c windowsComputer) InstallEntries() error             { return desktop.Install(c.program) }
 func (windowsComputer) RemoveEntries() error                { return desktop.Remove() }
@@ -79,9 +68,16 @@ func (windowsComputer) CloseTray() (bool, error) { return tray.CloseRunning() }
 // OpenTray never gives the tray app administrator rights.
 func (c windowsComputer) OpenTray() error {
 	if elevate.Active() {
-		return schedule.Start(schedule.Tray)
+		running, signedIn, err := c.Users()
+		if err != nil {
+			return err
+		}
+		if running.SID != signedIn.SID {
+			return errOtherDesktop
+		}
+		return desktop.OpenShortcut()
 	}
-	command := exec.Command(c.program, schedule.Tray)
+	command := exec.Command(c.program, tray.Command)
 	command.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.DETACHED_PROCESS}
 	if err := command.Start(); err != nil {
 		return err
@@ -110,15 +106,18 @@ func (windowsComputer) StartService() error  { return wiresock.StartService() }
 func (windowsComputer) StopService() error   { return wiresock.StopService() }
 func (windowsComputer) RemoveService() error { return wiresock.RemoveService() }
 
-func (c windowsComputer) InstallTasks(userSID string) error {
-	return schedule.Install(c.guard, c.program, userSID, c.PrivateDir())
-}
+func (c windowsComputer) InstallDaemon() error                  { return daemon.Install(c.program) }
+func (windowsComputer) StartDaemon() error                      { return daemon.Start() }
+func (windowsComputer) StopDaemon() (bool, error)               { return daemon.Stop() }
+func (windowsComputer) RemoveDaemon() error                     { return daemon.Remove() }
+func (windowsComputer) DaemonRunning() (bool, error)            { return daemon.Running() }
+func (windowsComputer) RunDaemon(service daemon.Service) error  { return service.Run() }
+func (windowsComputer) DialDaemon() (io.ReadWriteCloser, error) { return daemon.Dial() }
 
-func (windowsComputer) RemoveTasks() error          { return schedule.Remove() }
-func (windowsComputer) HasGuard() bool              { return schedule.GuardInstalled() }
-func (windowsComputer) StartTask(name string) error { return schedule.Start(name) }
+func (windowsComputer) HasNetwork() bool { return probe.HasNetwork() }
+func (windowsComputer) Online() bool     { return probe.Online(context.Background()) }
 
-func (windowsComputer) Online() bool { return probe.Online(context.Background()) }
+func (windowsComputer) SetDiscordDNS(on bool) (bool, error) { return nameserver.Set(on) }
 
 func (windowsComputer) FlushDNS() error                { return probe.FlushDNS() }
 func (c windowsComputer) Check() (probe.Result, error) { return probe.Run(c.program) }

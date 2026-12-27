@@ -1,4 +1,32 @@
 {
-  "RT_GROUP_ICON": { "APP": { "0000": "../assets/wirecord.ico" } },
-  "RT_MANIFEST": { "#1": { "0000": "wirecord.manifest" } }
+  "RT_GROUP_ICON": {
+    "APP": {
+      "0000": "../assets/wirecord.ico"
+    }
+  },
+  "RT_MANIFEST": {
+    "#1": {
+      "0000": "wirecord.manifest"
+    }
+  },
+  "RT_VERSION": {
+    "#1": {
+      "0000": {
+        "fixed": {
+          "file_version": "0.0.0.0",
+          "product_version": "0.0.0.0"
+        },
+        "info": {
+          "0409": {
+            "ProductName": "wirecord",
+            "FileDescription": "wirecord - Discord through WARP",
+            "FileVersion": "dev",
+            "ProductVersion": "dev",
+            "InternalName": "wirecord",
+            "OriginalFilename": "wirecord.exe"
+          }
+        }
+      }
+    }
+  }
 }

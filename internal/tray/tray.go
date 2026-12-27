@@ -4,6 +4,9 @@ package tray
 
 import "errors"
 
+// Command is the hidden wirecord command that shows the icon.
+const Command = "tray"
+
 // ErrStillOpen means that the tray app did not close when it was asked to.
 var ErrStillOpen = errors.New("the tray app did not close")
 

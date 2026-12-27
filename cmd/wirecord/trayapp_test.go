@@ -6,8 +6,9 @@ import (
 	"testing/synctest"
 	"time"
 
+	"wirecord/internal/desktop"
+	"wirecord/internal/discord"
 	"wirecord/internal/i18n"
-	"wirecord/internal/schedule"
 	"wirecord/internal/tray"
 	"wirecord/internal/wiresock"
 )
@@ -70,8 +71,8 @@ func inBubble(t *testing.T, name string, test func(t *testing.T)) {
 
 func TestTrayShowsTheTunnel(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		c := withTasks(t, false)
-		s := startTray(t, c, schedule.Tray)
+		c := withDaemon(t, false)
+		s := startTray(t, c, tray.Command)
 		if !c.service.Running || s.looks[0] != tray.Busy {
 			t.Errorf("running %t, looks %v", c.service.Running, s.looks)
 		}
@@ -107,9 +108,9 @@ func TestTrayShowsTheTunnel(t *testing.T) {
 
 func TestTrayReportsAFailedConnection(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		c := withTasks(t, false)
+		c := withDaemon(t, false)
 		c.works = "none"
-		s := startTray(t, c, schedule.Tray)
+		s := startTray(t, c, tray.Command)
 		if !s.look.Locked || s.look.State != tray.Busy {
 			t.Errorf("the icon shows %+v", s.look)
 		}
@@ -126,9 +127,9 @@ func TestTrayReportsAFailedConnection(t *testing.T) {
 func TestTrayAsksAboutTheApp(t *testing.T) {
 	for name, accepted := range map[string]bool{"accepted": true, "declined": false} {
 		inBubble(t, name, func(t *testing.T) {
-			c := withTasks(t, false)
+			c := withDaemon(t, false)
 			c.desktop = wiresock.AppConnected
-			s := startTray(t, c, schedule.Tray, accepted)
+			s := startTray(t, c, tray.Command, accepted)
 			if len(s.dialogs.asked) != 1 || c.service.Running != accepted || (c.desktop == wiresock.AppConnected) == accepted {
 				t.Errorf("questions %q, running %t, app %d", s.dialogs.asked, c.service.Running, c.desktop)
 			}
@@ -144,16 +145,16 @@ func TestTrayAsksAboutTheApp(t *testing.T) {
 
 func TestTrayCloseStopsTheTunnel(t *testing.T) {
 	inBubble(t, "connected", func(t *testing.T) {
-		c := withTasks(t, true)
-		s := startTray(t, c, schedule.Tray)
+		c := withDaemon(t, true)
+		s := startTray(t, c, tray.Command)
 		s.send(tray.Close)
 		if !s.closed || c.service.Running {
 			t.Errorf("closed %t, running %t", s.closed, c.service.Running)
 		}
 	})
 	inBubble(t, "paused", func(t *testing.T) {
-		c := withTasks(t, true)
-		s := startTray(t, c, schedule.Tray)
+		c := withDaemon(t, true)
+		s := startTray(t, c, tray.Command)
 		c.service.Running, c.state.PausedAt = false, time.Now()
 		s.send(tray.Close)
 		if !s.closed || !c.state.PausedAt.IsZero() {
@@ -161,8 +162,8 @@ func TestTrayCloseStopsTheTunnel(t *testing.T) {
 		}
 	})
 	inBubble(t, "not installed any more", func(t *testing.T) {
-		c := withTasks(t, true)
-		s := startTray(t, c, schedule.Tray)
+		c := withDaemon(t, true)
+		s := startTray(t, c, tray.Command)
 		c.service = wiresock.ServiceInfo{}
 		s.send(tray.Close)
 		if !s.closed || len(s.dialogs.fails) != 0 {
@@ -170,8 +171,8 @@ func TestTrayCloseStopsTheTunnel(t *testing.T) {
 		}
 	})
 	inBubble(t, "cannot be stopped", func(t *testing.T) {
-		c := withTasks(t, true)
-		s := startTray(t, c, schedule.Tray)
+		c := withDaemon(t, true)
+		s := startTray(t, c, tray.Command)
 		c.locked = true
 		s.send(tray.Close)
 		if s.closed || len(s.dialogs.fails) != 1 {
@@ -184,8 +185,8 @@ func TestTrayCloseStopsTheTunnel(t *testing.T) {
 
 func TestTrayAutostart(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		c := withTasks(t, true)
-		s := startTray(t, c, schedule.Tray)
+		c := withDaemon(t, true)
+		s := startTray(t, c, tray.Command)
 		if !s.look.Autostart {
 			t.Error("the mark is missing after the first setup")
 		}
@@ -204,8 +205,8 @@ func TestTrayAutostart(t *testing.T) {
 
 func TestTrayOpenedAgain(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		c := withTasks(t, true)
-		s := startTray(t, c, schedule.Tray)
+		c := withDaemon(t, true)
+		s := startTray(t, c, tray.Command)
 		changes := len(c.changes)
 		s.send(tray.Opened)
 		if len(c.changes) != changes {
@@ -223,8 +224,8 @@ func TestTrayOpenedAgain(t *testing.T) {
 
 func TestTrayAtSignIn(t *testing.T) {
 	inBubble(t, "tunnel is on", func(t *testing.T) {
-		c := withTasks(t, true)
-		s := startTray(t, c, schedule.TrayLogon)
+		c := withDaemon(t, true)
+		s := startTray(t, c, desktop.LogonCommand)
 		s.expect(tray.Connected, i18n.TrayConnected)
 		// A program may have looked up Discord before the service started.
 		if !c.changed("flush") || c.changed("stop") {
@@ -233,10 +234,10 @@ func TestTrayAtSignIn(t *testing.T) {
 		s.send(tray.Quit)
 	})
 	inBubble(t, "network is slow", func(t *testing.T) {
-		c := withTasks(t, true)
+		c := withDaemon(t, true)
 		works := c.works
 		c.works = "none"
-		s := startTray(t, c, schedule.TrayLogon)
+		s := startTray(t, c, desktop.LogonCommand)
 		s.wait(time.Minute)
 		if c.changed("stop") || len(s.dialogs.fails) != 0 {
 			t.Errorf("changes %v, failures %q", c.changes, s.dialogs.fails)
@@ -250,15 +251,15 @@ func TestTrayAtSignIn(t *testing.T) {
 		s.send(tray.Quit)
 	})
 	inBubble(t, "fast startup kept the tunnel off", func(t *testing.T) {
-		c := withTasks(t, false)
-		s := startTray(t, c, schedule.TrayLogon)
+		c := withDaemon(t, false)
+		s := startTray(t, c, desktop.LogonCommand)
 		s.expect(tray.Connected, i18n.TrayConnected)
 		s.send(tray.Quit)
 	})
 	inBubble(t, "nothing works", func(t *testing.T) {
-		c := withTasks(t, false)
+		c := withDaemon(t, false)
 		c.works = "none"
-		s := startTray(t, c, schedule.TrayLogon)
+		s := startTray(t, c, desktop.LogonCommand)
 		s.wait(time.Minute)
 		s.expect(tray.Paused, i18n.TrayPaused)
 		if len(s.dialogs.fails) != 0 {
@@ -271,12 +272,12 @@ func TestTrayAtSignIn(t *testing.T) {
 func TestNothingOpensAtSignInWithoutTheChoice(t *testing.T) {
 	for _, state := range []string{"on", "paused", "off"} {
 		inBubble(t, state, func(t *testing.T) {
-			c := withTasks(t, state == "on")
+			c := withDaemon(t, state == "on")
 			c.state.ManualStart = true
 			if state == "paused" {
 				c.state.PausedAt = time.Now()
 			}
-			s := startTray(t, c, schedule.TrayLogon)
+			s := startTray(t, c, desktop.LogonCommand)
 			if s.shown || !s.closed || c.service.Running || !c.state.PausedAt.IsZero() || c.changed("start") {
 				t.Errorf("shown %t, running %t, state %+v", s.shown, c.service.Running, *c.state)
 			}
@@ -291,7 +292,7 @@ func TestNothingOpensAtSignInWithoutTheChoice(t *testing.T) {
 // may stop the tunnel.
 func TestSigningOutKeepsTheTunnel(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		c := withTasks(t, true)
+		c := withDaemon(t, true)
 		a := newApp(i18n.English, input(""), nil, nil, c)
 		a.dialogs = &fakeDialogs{}
 		var events chan tray.Event
@@ -301,10 +302,50 @@ func TestSigningOutKeepsTheTunnel(t *testing.T) {
 			synctest.Wait()
 			return nil
 		}
-		if code := a.run([]string{schedule.Tray}); code != exitOK || !c.service.Running || c.changed("stop") {
+		if code := a.run([]string{tray.Command}); code != exitOK || !c.service.Running || c.changed("stop") {
 			t.Errorf("code %d, running %t, changes %v", code, c.service.Running, c.changes)
 		}
 		events <- tray.Quit // The test must not leave the other goroutine behind.
 		synctest.Wait()
 	})
+}
+
+// The entry in the startup apps runs for every user of the computer.
+func TestNothingHappensWhenAnotherUserSignsIn(t *testing.T) {
+	for name, change := range map[string]func(*fakeComputer){
+		"another user": func(c *fakeComputer) { c.running = discord.User{SID: "S-1-5-21-1-2-3-1002"} },
+		"not set up":   func(c *fakeComputer) { c.state = nil },
+	} {
+		inBubble(t, name, func(t *testing.T) {
+			for _, manual := range []bool{true, false} {
+				c := withDaemon(t, true)
+				c.state.ManualStart = manual
+				change(c)
+				s := startTray(t, c, desktop.LogonCommand)
+				if s.shown || !s.closed || s.code != exitOK || len(c.changes) != 0 || c.asked != 0 || len(s.dialogs.fails) != 0 {
+					t.Errorf("shown %t, code %d, changes %v", s.shown, s.code, c.changes)
+				}
+			}
+		})
+	}
+}
+
+func TestSigningInNeverAsksForPermission(t *testing.T) {
+	for _, manual := range []bool{true, false} {
+		synctest.Test(t, func(t *testing.T) {
+			c := withDaemon(t, manual)
+			c.state.ManualStart, c.daemonRuns, c.declined = manual, false, false
+			s := startTray(t, c, desktop.LogonCommand)
+			if len(c.changes) != 0 || len(s.dialogs.fails) != 0 {
+				t.Errorf("changes %v, failures %q", c.changes, s.dialogs.fails)
+			}
+			if s.shown {
+				s.send(tray.Reconnect) // Now the user has asked for something.
+				if !c.service.Running {
+					t.Error("the user could not connect")
+				}
+				s.send(tray.Quit)
+			}
+		})
+	}
 }

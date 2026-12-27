@@ -23,8 +23,13 @@ func openTray(signedIn bool) func(*app) error {
 	return func(a *app) error {
 		a.useWindows("")
 		if signedIn {
-			if state, err := a.computer.ReadState(); err == nil && state.ManualStart {
-				a.view = quietView{a.view}
+			// Windows runs this for every user of the computer.
+			state, err := a.computer.ReadState()
+			if user, _, _ := a.computer.Users(); err != nil || user.SID != state.TargetSID {
+				return nil
+			}
+			if state.ManualStart {
+				a.view, a.quiet = quietView{a.view}, true
 				return down(a)
 			}
 		}
@@ -150,8 +155,8 @@ func (t *trayApp) connect(quiet bool) {
 	t.flush = false
 	if quiet {
 		loud := t.view
-		t.view = quietView{loud}
-		defer func() { t.view = loud }()
+		t.view, t.quiet = quietView{loud}, true
+		defer func() { t.view, t.quiet = loud, false }()
 	}
 	t.work(i18n.TrayConnecting, func() error { return up(t.app) })
 }

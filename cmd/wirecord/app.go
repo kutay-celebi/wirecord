@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"io"
 
+	"wirecord/internal/daemon"
 	"wirecord/internal/desktop"
 	"wirecord/internal/i18n"
 	"wirecord/internal/probe"
-	"wirecord/internal/schedule"
 	"wirecord/internal/tray"
 )
 
@@ -46,6 +46,7 @@ type app struct {
 	computer computer
 
 	windowed bool // There is no terminal.
+	quiet    bool // The user started nothing, so nothing may ask for permission.
 	dialogs  dialogs
 	runTray  func(labels tray.Labels, events chan tray.Event, work func(show func(tray.Look))) error
 }
@@ -54,7 +55,7 @@ type app struct {
 var errReported = errors.New("the command failed")
 
 func defaultCommands() []command {
-	commands := []command{
+	return []command{
 		{"setup", i18n.CommandSetup, setup},
 		{"up", i18n.CommandUp, up},
 		{"down", i18n.CommandDown, down},
@@ -63,16 +64,11 @@ func defaultCommands() []command {
 		{"remove", i18n.CommandRemove, remove},
 		{"version", i18n.CommandVersion, printVersion},
 		{probe.Command, "", probeTunnel},
-		{schedule.Command, "", guard(false)},
-		{schedule.NetworkCommand, "", guard(true)},
-		{schedule.Tray, "", openTray(false)},
-		{schedule.TrayLogon, "", openTray(true)},
+		{daemon.Command, "", runDaemon},
+		{tray.Command, "", openTray(false)},
+		{desktop.LogonCommand, "", openTray(true)},
 		{desktop.RemoveCommand, "", removeInWindows},
 	}
-	for _, action := range schedule.Actions {
-		commands = append(commands, command{schedule.CommandPrefix + action, "", inTask(action)})
-	}
-	return commands
 }
 
 func (a *app) run(args []string) int {

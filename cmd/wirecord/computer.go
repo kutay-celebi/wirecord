@@ -4,6 +4,7 @@ import (
 	"io"
 	"time"
 
+	"wirecord/internal/daemon"
 	"wirecord/internal/discord"
 	"wirecord/internal/probe"
 	"wirecord/internal/store"
@@ -34,19 +35,20 @@ type computer interface {
 	RemoveFiles() error
 	warp.Files
 
-	// The program is the copy of wirecord that the tunnel covers. A second
-	// copy runs the guard.
+	// The program is the copy of wirecord that the tunnel covers and that
+	// wirecord's own service runs.
 	ProgramPath() string
 	InstallProgram() error
 	RemoveProgram() error
 	// IsInstalledProgram compares this program with the copy. The error
 	// matches fs.ErrNotExist when there is no copy.
 	IsInstalledProgram() (bool, error)
-	// The entries are the Start menu shortcut and the line in the list of
-	// installed apps.
+	// The entries are the Start menu shortcut, the line in the list of
+	// installed apps and the line in the list of startup apps.
 	InstallEntries() error
 	RemoveEntries() error
-	// CloseTray closes the tray app but not the tunnel.
+	// CloseTray closes the tray app but not the tunnel. OpenTray returns
+	// errOtherDesktop when this process cannot open it for the signed-in user.
 	CloseTray() (wasOpen bool, err error)
 	OpenTray() error
 	// HasFiles reports whether wirecord left anything on this computer.
@@ -62,18 +64,26 @@ type computer interface {
 	StopService() error
 	RemoveService() error
 
-	// InstallTasks registers the guard and what the user may start without
-	// administrator rights.
-	InstallTasks(userSID string) error
-	RemoveTasks() error
-	HasGuard() bool
-	// StartTask fails when this user has no such task.
-	StartTask(name string) error
-	ReadResult(task string) store.Result
-	WriteResult(task string, result store.Result) error
+	// The daemon is wirecord's own service, not the one of WireSock.
+	// InstallDaemon also starts it. It must not run while the program is
+	// replaced.
+	InstallDaemon() error
+	StartDaemon() error
+	StopDaemon() (wasRunning bool, err error)
+	RemoveDaemon() error
+	DaemonRunning() (bool, error)
+	RunDaemon(daemon.Service) error
+	// DialDaemon fails when the daemon does not take commands from this user.
+	DialDaemon() (io.ReadWriteCloser, error)
 
+	// SetDiscordDNS makes Windows ask for Discord's names only through the
+	// tunnel. It must be off while the tunnel is.
+	SetDiscordDNS(on bool) (changed bool, err error)
 	FlushDNS() error
 	Check() (probe.Result, error)
 	NetworkDNS(tunnelOn bool) probe.DNS
+	// HasNetwork reports whether this computer is connected to any network
+	// that could lead to the internet.
+	HasNetwork() bool
 	Online() bool
 }

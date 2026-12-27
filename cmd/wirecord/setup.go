@@ -13,7 +13,10 @@ import (
 	"wirecord/internal/wiresock"
 )
 
-var errTargetDeclined = errors.New("the user was not confirmed")
+var (
+	errTargetDeclined = errors.New("the user was not confirmed")
+	errOtherDesktop   = errors.New("another user is signed in to this desktop")
+)
 
 // stepError tells at which step setup stopped.
 type stepError struct {
@@ -64,18 +67,30 @@ func setupTunnel(a *app) error {
 		}
 		return err
 	}
-	return a.computer.OpenTray()
+	err = a.computer.OpenTray()
+	if errors.Is(err, errOtherDesktop) {
+		a.note(i18n.OpenFromStart)
+		return nil
+	}
+	return err
 }
 
 // setupPrivileged can run again at any time. Every step finds out by itself
 // what is already done, so nothing is asked or installed twice.
-func setupPrivileged(a *app, args []string) error {
+func setupPrivileged(a *app, args []string) (err error) {
 	if len(args) != 1 {
 		return errNotInstalled
 	}
 	c := a.computer
+	daemonRan := false
 	release := func() {}
-	defer func() { release() }()
+	defer func() {
+		release()
+		if err != nil && daemonRan {
+			// A failed update must not end the protection of an older setup.
+			_ = c.StartDaemon()
+		}
+	}()
 	var (
 		state      store.State
 		client     wiresock.Client
@@ -97,6 +112,10 @@ func setupPrivileged(a *app, args []string) error {
 			}
 			state.TargetSID = args[0]
 			if err := c.WriteState(state); err != nil {
+				return err
+			}
+			// Windows cannot replace the program while the daemon runs from it.
+			if daemonRan, err = c.StopDaemon(); err != nil {
 				return err
 			}
 			// From here on wirecord can be opened and removed without this file.
@@ -140,7 +159,7 @@ func setupPrivileged(a *app, args []string) error {
 			if err := c.InstallService(client, !state.ManualStart); err != nil {
 				return err
 			}
-			return c.InstallTasks(state.TargetSID)
+			return c.InstallDaemon()
 		}},
 		{i18n.StepConnect, func() error { return a.start(state) }},
 	}

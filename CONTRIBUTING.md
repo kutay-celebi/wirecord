@@ -6,7 +6,7 @@ Linux veya WSL üzerinde [mise](https://mise.jdx.dev/) gerekir. Doğru Go ve Nod
 
 ```sh
 mise install
-GOOS=windows GOARCH=amd64 mise exec -- go build ./cmd/wirecord
+mise run build
 ```
 
 Sonuç, proje klasöründeki `wirecord.exe` dosyasıdır. Testler:
@@ -15,7 +15,7 @@ Sonuç, proje klasöründeki `wirecord.exe` dosyasıdır. Testler:
 mise exec -- go test ./...
 ```
 
-Exe'nin ikonu ve manifesti `cmd/wirecord/rsrc_windows_amd64.syso` dosyasındadır. `winres` klasöründe veya `assets/wirecord.ico` dosyasında bir şey değiştirirsen `mise run resources` ile yeniden üret.
+Exe'nin ikonu, manifesti ve dosya özellikleri `cmd/wirecord/rsrc_windows_amd64.syso` dosyasındadır. `winres` klasöründe veya `assets/wirecord.ico` dosyasında bir şey değiştirirsen `mise run resources` ile yeniden üret. Yayımlanan exe'nin özelliklerine sürüm numarasını GoReleaser yazar, yerel derlemede `dev` görünür.
 
 Kod kontrolü ve formatlama:
 
@@ -31,7 +31,7 @@ mise run fmt
 Kullanıcıyı etkileyen her değişikliği, kodla aynı commit'te [CHANGELOG.md](CHANGELOG.md) dosyasındaki `Unreleased` bölümüne yaz. Sürüm çıkarırken:
 
 1. `CHANGELOG.md` içinde `## [Unreleased]` satırının altına `## [0.1.0] - 2026-12-27` biçiminde yeni bir başlık ekle. Biriken notlar bu başlığın altında kalır.
-2. Değişikliği `main` dalına gönder, sonra tag'i oluştur ve gönder:
+2. Değişikliği PR ile `main` dalına al, sonra tag'i oluştur ve gönder:
 
    ```sh
    git tag v0.1.0

@@ -67,7 +67,7 @@ const (
 	AdminDeclined Key = "error.admin_declined"
 	NotInstalled  Key = "error.not_installed"
 	Locked        Key = "error.locked"
-	TaskSilent    Key = "error.task_silent"
+	DaemonSilent  Key = "error.daemon_silent"
 
 	DNSNotice           Key = "setup.dns"
 	TargetQuestion      Key = "setup.target"
@@ -101,7 +101,7 @@ const (
 	DoctorSkipped      Key = "doctor.skipped"
 	CheckWiresock      Key = "doctor.wiresock"
 	CheckService       Key = "doctor.service"
-	CheckGuard         Key = "doctor.guard"
+	CheckDaemon        Key = "doctor.daemon"
 	CheckConfig        Key = "doctor.config"
 	CheckFolders       Key = "doctor.folders"
 	CheckNetworkDNS    Key = "doctor.network_dns"
@@ -117,7 +117,7 @@ const (
 	DoctorPaused       Key = "doctor.paused"
 	DoctorAppConflict  Key = "doctor.app_conflict"
 	DoctorFound        Key = "doctor.found"
-	DoctorNoGuard      Key = "doctor.no_guard"
+	DoctorNoDaemon     Key = "doctor.no_daemon"
 	DoctorNoConfig     Key = "doctor.no_config"
 	DoctorNoSetup      Key = "doctor.no_setup"
 	DoctorNoDiscord    Key = "doctor.no_discord"
@@ -150,6 +150,7 @@ const (
 	TrayAutostart    Key = "tray.autostart"
 	TrayClose        Key = "tray.close"
 	TrayStillOpen    Key = "error.tray_open"
+	OpenFromStart    Key = "tray.open_from_start"
 	SetupQuestion    Key = "window.setup"
 	SetupFinished    Key = "window.setup_done"
 	SetupRetry       Key = "window.setup_retry"
@@ -158,7 +159,7 @@ const (
 
 var messages = map[Lang]map[Key]string{
 	English: {
-		HelpIntro:       "wirecord sends only Discord through Cloudflare WARP.",
+		HelpIntro:       "wirecord sends only Discord through WARP.",
 		HelpUsage:       "Usage: wirecord <command>",
 		HelpCommands:    "Commands:",
 		CommandSetup:    "install and start the tunnel",
@@ -206,7 +207,7 @@ var messages = map[Lang]map[Key]string{
 		AdminDeclined: "Administrator rights were not given, so nothing was changed. Run the command again and choose Yes in the Windows window.",
 		NotInstalled:  "wirecord is not set up, or its setup is incomplete. Run wirecord setup.",
 		Locked:        "Another wirecord command is still running. Wait until it finishes, then run the command again.",
-		TaskSilent:    "Windows started the task, but it did not answer in time. Run wirecord status to see the tunnel, or wirecord setup to repair the installation.",
+		DaemonSilent:  "The wirecord service did not answer. Run wirecord status to see the tunnel, or wirecord setup to repair the installation.",
 
 		DNSNotice:           "While the tunnel is on, the unencrypted DNS queries of all programs go through Cloudflare WARP. Names of local devices such as a modem, printer or NAS may stop working. You can still reach them by their IP address.",
 		TargetQuestion:      "wirecord was not started by the user who is signed in. wirecord will tunnel the Discord of this user: %s\nContinue?",
@@ -222,7 +223,7 @@ var messages = map[Lang]map[Key]string{
 		Connected:           "Discord now goes through Cloudflare WARP. The tunnel also starts with the computer.",
 		ConnectedManual:     "Discord now goes through Cloudflare WARP. The tunnel does not start with the computer.",
 		AlreadyConnected:    "The tunnel is already on and working.",
-		DiscordWrongAddress: "The tunnel is connected, but this computer still gets a wrong address for Discord. Run wirecord up to clear the DNS cache. If that does not help, remove discord.com from the hosts file or from any program that filters DNS.",
+		DiscordWrongAddress: "The tunnel is connected, but this computer still gets a wrong address for Discord. Another program probably changes DNS answers. Turn off ad blockers and programs that filter DNS, remove discord.com from the hosts file if it is there, then open wirecord again.",
 		DiscordUnreachable:  "The tunnel is connected, but Discord does not answer. Check https://discordstatus.com, then run wirecord doctor after a few minutes.",
 		CheckFailed:         "The connection could not be checked. Run wirecord setup to repair the installation. Details: %s",
 		TunnelStopped:       "The tunnel is off. It starts again with the computer. To start it now, run wirecord up.",
@@ -240,7 +241,7 @@ var messages = map[Lang]map[Key]string{
 		DoctorSkipped:      "SKIPPED",
 		CheckWiresock:      "WireSock",
 		CheckService:       "Tunnel service",
-		CheckGuard:         "Automatic protection",
+		CheckDaemon:        "wirecord service",
 		CheckConfig:        "Configuration file",
 		CheckFolders:       "Discord folders",
 		CheckNetworkDNS:    "DNS of the network",
@@ -256,7 +257,7 @@ var messages = map[Lang]map[Key]string{
 		DoctorPaused:       "WARP cannot be reached on this network, so the tunnel is paused to keep other programs online. Check your internet connection, then run wirecord up.",
 		DoctorAppConflict:  "The service is not running. The WireSock app is installed, and the service cannot start while the app is connected. Disconnect the app, turn off automatic connection in its settings, then run wirecord up.",
 		DoctorFound:        "found",
-		DoctorNoGuard:      "The scheduled tasks are missing. If WARP cannot be reached, no program can open websites by name. Run wirecord setup.",
+		DoctorNoDaemon:     "The service is missing or not running. If WARP cannot be reached, no program can open websites by name. Run wirecord setup.",
 		DoctorNoConfig:     "The file is missing. Run wirecord setup.",
 		DoctorNoSetup:      "wirecord is not set up",
 		DoctorNoDiscord:    "The Discord app was not found. It is tunneled once you install it.",
@@ -288,6 +289,7 @@ var messages = map[Lang]map[Key]string{
 		TrayReconnect:    "Reconnect",
 		TrayAutostart:    "Open at startup",
 		TrayClose:        "Close",
+		OpenFromStart:    "wirecord is set up, but its icon could not be opened from this account. Open wirecord from the Start menu.",
 		TrayStillOpen:    "wirecord's icon could not be closed. Choose Close in its menu, also in the Windows sessions of other users, then try again.",
 		SetupQuestion:    "Set up wirecord on this computer?",
 		SetupFinished:    "wirecord is ready\nDiscord now goes through Cloudflare WARP. You can close wirecord from its icon next to the clock and open it again from the Start menu.\n\nDeleting the downloaded file does not remove wirecord. To remove it, open the installed apps in the Windows settings.",
@@ -343,7 +345,7 @@ var messages = map[Lang]map[Key]string{
 		AdminDeclined: "Yönetici izni verilmediği için hiçbir şey değiştirilmedi. Komutu tekrar çalıştırıp Windows'un açtığı pencerede Evet'i seçin.",
 		NotInstalled:  "wirecord kurulu değil ya da kurulumu eksik. wirecord setup komutunu çalıştırın.",
 		Locked:        "Başka bir wirecord komutu hâlâ çalışıyor. Bitmesini bekleyip komutu tekrar çalıştırın.",
-		TaskSilent:    "Windows görevi başlattı, ama görev zamanında yanıt vermedi. Tünelin durumunu görmek için wirecord status, kurulumu onarmak için wirecord setup komutunu çalıştırın.",
+		DaemonSilent:  "wirecord servisi yanıt vermedi. Tünelin durumunu görmek için wirecord status, kurulumu onarmak için wirecord setup komutunu çalıştırın.",
 
 		DNSNotice:           "Tünel açıkken tüm programların şifrelenmemiş DNS sorguları Cloudflare WARP üzerinden geçer. Modem, yazıcı veya NAS gibi yerel cihazların adları çalışmayabilir. Bu cihazlara IP adresleriyle ulaşabilirsiniz.",
 		TargetQuestion:      "wirecord'u başlatan, oturumu açık olan kullanıcı değil. wirecord şu kullanıcının Discord'unu tünelleyecek: %s\nDevam edilsin mi?",
@@ -359,7 +361,7 @@ var messages = map[Lang]map[Key]string{
 		Connected:           "Discord artık Cloudflare WARP üzerinden bağlanıyor. Tünel bilgisayarla birlikte de başlar.",
 		ConnectedManual:     "Discord artık Cloudflare WARP üzerinden bağlanıyor. Tünel bilgisayarla birlikte başlamaz.",
 		AlreadyConnected:    "Tünel zaten açık ve çalışıyor.",
-		DiscordWrongAddress: "Tünel bağlı, ama bu bilgisayar Discord için hâlâ yanlış adres alıyor. DNS önbelleğini temizlemek için wirecord up komutunu çalıştırın. Düzelmezse hosts dosyasından veya DNS filtreleyen programlardan discord.com kaydını kaldırın.",
+		DiscordWrongAddress: "Tünel bağlı, ama bu bilgisayar Discord için hâlâ yanlış adres alıyor. Büyük olasılıkla başka bir program DNS yanıtlarını değiştiriyor. Reklam engelleyen veya DNS filtreleyen programları kapatın, hosts dosyasında discord.com kaydı varsa silin, sonra wirecord'u yeniden açın.",
 		DiscordUnreachable:  "Tünel bağlı, ama Discord yanıt vermiyor. https://discordstatus.com adresine bakın, birkaç dakika sonra wirecord doctor komutunu çalıştırın.",
 		CheckFailed:         "Bağlantı kontrol edilemedi. Kurulumu onarmak için wirecord setup komutunu çalıştırın. Ayrıntı: %s",
 		TunnelStopped:       "Tünel kapalı. Bilgisayar yeniden açıldığında tekrar başlar. Şimdi başlatmak için wirecord up komutunu çalıştırın.",
@@ -377,7 +379,7 @@ var messages = map[Lang]map[Key]string{
 		DoctorSkipped:      "ATLANDI",
 		CheckWiresock:      "WireSock",
 		CheckService:       "Tünel servisi",
-		CheckGuard:         "Otomatik koruma",
+		CheckDaemon:        "wirecord servisi",
 		CheckConfig:        "Ayar dosyası",
 		CheckFolders:       "Discord klasörleri",
 		CheckNetworkDNS:    "Ağın DNS yanıtı",
@@ -393,7 +395,7 @@ var messages = map[Lang]map[Key]string{
 		DoctorPaused:       "Bu ağda WARP'a ulaşılamadığı için, diğer programların interneti kesilmesin diye tünel duraklatıldı. İnternet bağlantınızı kontrol edin, ardından wirecord up komutunu çalıştırın.",
 		DoctorAppConflict:  "Servis çalışmıyor. WireSock uygulaması kurulu ve uygulama bağlıyken servis başlayamaz. Uygulamanın bağlantısını kesin, ayarlarından otomatik bağlanmayı kapatın, ardından wirecord up komutunu çalıştırın.",
 		DoctorFound:        "var",
-		DoctorNoGuard:      "Zamanlanmış görevler eksik. WARP'a ulaşılamazsa hiçbir program siteleri adıyla açamaz. wirecord setup komutunu çalıştırın.",
+		DoctorNoDaemon:     "Servis eksik veya çalışmıyor. WARP'a ulaşılamazsa hiçbir program siteleri adıyla açamaz. wirecord setup komutunu çalıştırın.",
 		DoctorNoConfig:     "Dosya yok. wirecord setup komutunu çalıştırın.",
 		DoctorNoSetup:      "wirecord kurulu değil",
 		DoctorNoDiscord:    "Discord uygulaması bulunamadı. Kurduğunuzda tünellenecek.",
@@ -425,6 +427,7 @@ var messages = map[Lang]map[Key]string{
 		TrayReconnect:    "Yeniden bağlan",
 		TrayAutostart:    "Başlangıçta aç",
 		TrayClose:        "Kapat",
+		OpenFromStart:    "wirecord kuruldu, ama ikonu bu hesaptan açılamadı. wirecord'u Başlat menüsünden açın.",
 		TrayStillOpen:    "wirecord'un ikonu kapatılamadı. İkonun menüsünden Kapat'ı seçin, başka kullanıcıların açık Windows oturumlarına da bakın, sonra yeniden deneyin.",
 		SetupQuestion:    "wirecord bu bilgisayara kurulsun mu?",
 		SetupFinished:    "wirecord hazır\nDiscord artık Cloudflare WARP üzerinden bağlanıyor. wirecord'u saatin yanındaki ikonundan kapatabilir, Başlat menüsünden yeniden açabilirsiniz.\n\nİndirdiğiniz dosyayı silmek wirecord'u kaldırmaz. Kaldırmak için Windows ayarlarındaki yüklü uygulamalar listesini açın.",

@@ -17,6 +17,13 @@ import (
 // needed three to four seconds in tests.
 const connectLimit = 15 * time.Second
 
+// Windows needs a moment to use the DNS rule for Discord, and a program may
+// cache the wrong address again just before the tunnel takes over the queries.
+const (
+	dnsTries    = 5
+	dnsInterval = time.Second
+)
+
 // tunnel is the part of the computer that connect changes.
 type tunnel interface {
 	// Configure writes the configuration that the next start uses.
@@ -74,19 +81,26 @@ func attempt(t tunnel) (probe.Result, error) {
 	if err := t.Restart(); err != nil {
 		return probe.Result{}, err
 	}
+	return waitForDiscord(t)
+}
+
+// waitForDiscord clears old DNS answers until this computer finds Discord.
+func waitForDiscord(t interface {
+	FlushDNS() error
+	Check() (probe.Result, error)
+}) (probe.Result, error) {
 	if err := t.FlushDNS(); err != nil {
 		return probe.Result{}, err
 	}
 	result, err := probe.Wait(connectLimit, t.Check)
-	if err != nil || result.Discord != probe.DiscordDNS {
-		return result, err
+	for try := 1; try < dnsTries && err == nil && result.Discord == probe.DiscordDNS; try++ {
+		time.Sleep(dnsInterval)
+		if err := t.FlushDNS(); err != nil {
+			return probe.Result{}, err
+		}
+		result, err = t.Check()
 	}
-	// A program may have cached the wrong address again just before the tunnel
-	// took over the DNS queries.
-	if err := t.FlushDNS(); err != nil {
-		return probe.Result{}, err
-	}
-	return t.Check()
+	return result, err
 }
 
 func maskingName(masking profile.Masking) i18n.Key {

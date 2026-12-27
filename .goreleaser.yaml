@@ -12,6 +12,15 @@ builds:
       - -trimpath
     ldflags:
       - -s -w -X main.version={{ .Version }}
+    hooks:
+      # The file properties carry the version too. The second command brings back
+      # the file that belongs to the repository.
+      pre:
+        - cmd: mise run resources --file-version {{ .Version }} --product-version {{ .Version }}
+          env: [GOOS=, GOARCH=]
+      post:
+        - cmd: mise run resources
+          env: [GOOS=, GOARCH=]
 
 archives:
   - formats: [binary]

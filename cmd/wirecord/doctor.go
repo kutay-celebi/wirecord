@@ -28,7 +28,7 @@ func doctor(a *app) error {
 	d := &diagnosis{app: a}
 	d.checkWiresock()
 	running, anyTunnel := d.checkService()
-	d.checkGuard()
+	d.checkDaemon()
 	d.checkConfig()
 	d.checkFolders()
 	d.checkNetworkDNS(anyTunnel)
@@ -76,14 +76,18 @@ func (d *diagnosis) checkService() (running, anyTunnel bool) {
 	return own && service.Running, service.Running || app == wiresock.AppConnected
 }
 
-func (d *diagnosis) checkGuard() {
-	switch _, err := d.ownService(); {
+func (d *diagnosis) checkDaemon() {
+	if _, err := d.ownService(); err != nil {
+		d.line(i18n.DoctorSkipped, i18n.CheckDaemon, i18n.DoctorNoSetup)
+		return
+	}
+	switch running, err := d.computer.DaemonRunning(); {
 	case err != nil:
-		d.line(i18n.DoctorSkipped, i18n.CheckGuard, i18n.DoctorNoSetup)
-	case !d.computer.HasGuard():
-		d.line(i18n.DoctorProblem, i18n.CheckGuard, i18n.DoctorNoGuard)
+		d.line(i18n.DoctorProblem, i18n.CheckDaemon, i18n.DoctorFailed, err)
+	case !running:
+		d.line(i18n.DoctorProblem, i18n.CheckDaemon, i18n.DoctorNoDaemon)
 	default:
-		d.line(i18n.DoctorOK, i18n.CheckGuard, i18n.DoctorFound)
+		d.line(i18n.DoctorOK, i18n.CheckDaemon, i18n.DoctorRunning)
 	}
 }
 

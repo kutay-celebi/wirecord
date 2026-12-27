@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"syscall"
@@ -14,7 +15,13 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-const uninstallKey = `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\wirecord`
+const (
+	uninstallKey = `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\wirecord`
+	runKey       = `SOFTWARE\Microsoft\Windows\CurrentVersion\Run`
+	// Windows remembers here that the user turned off a startup app.
+	startupChoiceKey = `SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`
+	runName          = "wirecord"
+)
 
 var (
 	kernel32              = windows.NewLazySystemDLL("kernel32.dll")
@@ -48,7 +55,8 @@ func LeaveConsole() {
 	}
 }
 
-// Install adds program to the Start menu and to the list of installed apps.
+// Install adds program to the Start menu, to the list of installed apps and to
+// the startup apps of every user.
 func Install(program string) error {
 	shortcut, err := shortcutPath()
 	if err != nil {
@@ -62,7 +70,13 @@ func Install(program string) error {
 		return fmt.Errorf("add wirecord to the installed apps: %w", err)
 	}
 	defer key.Close()
+	run, err := registry.OpenKey(registry.LOCAL_MACHINE, runKey, registry.SET_VALUE)
+	if err != nil {
+		return fmt.Errorf("add wirecord to the startup apps: %w", err)
+	}
+	defer run.Close()
 	return errors.Join(
+		run.SetStringValue(runName, windows.ComposeCommandLine([]string{program, LogonCommand})),
 		key.SetStringValue("DisplayName", "wirecord"),
 		key.SetStringValue("DisplayIcon", program),
 		key.SetStringValue("InstallLocation", filepath.Dir(program)),
@@ -84,7 +98,40 @@ func Remove() error {
 	if err := registry.DeleteKey(registry.LOCAL_MACHINE, uninstallKey); err != nil && !errors.Is(err, registry.ErrNotExist) {
 		return fmt.Errorf("remove wirecord from the installed apps: %w", err)
 	}
+	if err := errors.Join(deleteValue(runKey), deleteValue(startupChoiceKey)); err != nil {
+		return fmt.Errorf("remove wirecord from the startup apps: %w", err)
+	}
 	return nil
+}
+
+func deleteValue(path string) error {
+	key, err := registry.OpenKey(registry.LOCAL_MACHINE, path, registry.SET_VALUE)
+	if err == nil {
+		err = key.DeleteValue(runName)
+		_ = key.Close()
+	}
+	if errors.Is(err, registry.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
+// OpenShortcut opens wirecord without administrator rights from a process that
+// has them. The desktop of the signed-in user starts it, not this process.
+func OpenShortcut() error {
+	shortcut, err := shortcutPath()
+	if err != nil {
+		return err
+	}
+	folder, err := windows.GetSystemWindowsDirectory()
+	if err != nil {
+		return err
+	}
+	command := exec.Command(filepath.Join(folder, "explorer.exe"), shortcut)
+	if err := command.Start(); err != nil {
+		return err
+	}
+	return command.Process.Release()
 }
 
 // Installed reports whether wirecord is in the list of installed apps.

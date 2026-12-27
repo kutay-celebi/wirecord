@@ -43,13 +43,6 @@ func ProgramPath() (string, error) {
 	return filepath.Join(programs, "wirecord", "wirecord.exe"), nil
 }
 
-// GuardPath is a second copy, for the program that runs while the tunnel is
-// broken. The tunnel's list must not contain it.
-func GuardPath() (string, error) {
-	program, err := ProgramPath()
-	return filepath.Join(filepath.Dir(program), "wirecord-guard.exe"), err
-}
-
 // RemoveProgram deletes the copy and its folder. Windows cannot delete a
 // program while it runs, so remove, when started from the copy, moves it away
 // and Windows deletes it at the next restart.

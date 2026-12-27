@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"wirecord/internal/daemon"
 	"wirecord/internal/discord"
 	"wirecord/internal/elevate"
 	"wirecord/internal/i18n"
@@ -66,7 +67,7 @@ func TestErrorsHaveTheirOwnMessages(t *testing.T) {
 			&wiresock.UninstallError{Code: 1},
 			&stepError{i18n.StepAccount, warp.ErrTermsDeclined},
 			errNotInstalled,
-			errTaskSilent,
+			daemon.ErrSilent,
 			store.ErrLocked,
 			errTargetDeclined,
 			errRemoveDeclined,
