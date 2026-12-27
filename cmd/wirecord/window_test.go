@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"wirecord/internal/desktop"
 	"wirecord/internal/i18n"
 	"wirecord/internal/probe"
 	"wirecord/internal/warp/warptest"
@@ -137,6 +138,33 @@ func TestOpenInstalled(t *testing.T) {
 	}
 }
 
+func TestQuestionNamesTheVersions(t *testing.T) {
+	tests := map[string]struct {
+		opened, installed string
+		question          i18n.Key
+		args              []any
+	}{
+		"newer":               {"0.2.0", "0.1.0", i18n.NewerQuestion, []any{"0.2.0", "0.1.0"}},
+		"older":               {"0.1.0", "0.2.0", i18n.OlderQuestion, []any{"0.1.0", "0.2.0"}},
+		"after a prerelease":  {"0.2.0", "0.2.0-rc.1", i18n.NewerQuestion, []any{"0.2.0", "0.2.0-rc.1"}},
+		"same":                {"0.2.0", "0.2.0", i18n.UpdateQuestion, nil},
+		"unreadable":          {"0.2.0", "", i18n.UpdateQuestion, nil},
+		"local build":         {"dev", "0.2.0", i18n.UpdateQuestion, nil},
+		"local build is here": {"0.2.0", "dev", i18n.UpdateQuestion, nil},
+	}
+	for name, test := range tests {
+		for _, lang := range i18n.Languages {
+			setVersion(t, test.opened)
+			c := installed(t, true)
+			c.different, c.version = true, test.installed
+			code, d := inWindowsOn(c, lang, open, false)
+			if code != exitOK || !c.trayOpen || !slices.Equal(d.asked, []string{lang.Text(test.question, test.args...)}) {
+				t.Errorf("%s, %s: code %d, questions %q", name, lang, code, d.asked)
+			}
+		}
+	}
+}
+
 func TestSetupReplacesTheOpenTray(t *testing.T) {
 	warptest.Start(t)
 	c := installed(t, true)
@@ -178,7 +206,7 @@ func TestRemoveInWindows(t *testing.T) {
 	for name, test := range tests {
 		for _, trayOpen := range []bool{true, false} {
 			c := installed(t, true)
-			c.trayOpen = trayOpen
+			c.trayOpen, c.notified, c.notice = trayOpen, "0.2.0", desktop.Notice{Title: "0.2.0"}
 			test.change(c)
 			code, d := inWindowsOn(c, i18n.English, removeInWindows, test.answers...)
 			if code != test.code || c.client != test.client || len(d.fails) != test.fails || d.open != 0 {
@@ -186,6 +214,12 @@ func TestRemoveInWindows(t *testing.T) {
 			}
 			if c.entries == test.removed || c.trayOpen != (trayOpen && !test.removed) {
 				t.Errorf("%s: entries %t, tray %t", name, c.entries, c.trayOpen)
+			}
+			if test.removed != (c.notified == "") {
+				t.Errorf("%s: the notified version is %q", name, c.notified)
+			}
+			if test.removed && c.notice != (desktop.Notice{}) {
+				t.Errorf("%s: the notice stays", name)
 			}
 			if test.removed != slices.Equal(d.infos, []string{text(i18n.RemoveDone)}) {
 				t.Errorf("%s: messages %q", name, d.infos)

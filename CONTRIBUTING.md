@@ -41,7 +41,7 @@ Kullanıcının fark edeceği her değişikliği, kodla aynı commit'te [CHANGEL
    ```
 
 3. GitHub Actions lint ve testleri çalıştırır, `wirecord.exe`, `checksums.txt` ve lisans dosyalarıyla taslak bir sürüm açar. `CHANGELOG.md` içinde bu sürümün notu yoksa durur.
-4. Taslaktaki exe'yi Windows'ta dene, sonra taslağı GitHub'da yayımla.
+4. Taslaktaki exe'yi Windows'ta dene, sonra taslağı GitHub'da yayımla. Yayımladığın an sürümü duyurmuş olursun: kurulu wirecord'lar bir gün içinde kullanıcılarına haber verir. Ön sürümler duyurulmaz.
 
 Ön sürüm için `v0.1.0-rc.1` gibi bir tag kullan. Onun da `CHANGELOG.md` içinde kendi başlığı olmalı. Yayımladığın bir sürümün tag'ini sonradan değiştirme, düzeltmeyi yeni bir sürümle çıkar.
 

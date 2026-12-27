@@ -31,6 +31,12 @@ While the tunnel is on, DNS queries go through WARP. If your network can't reach
 
 The checks send short requests to `cloudflare.com` and `discord.com`.
 
+## Checking for a new version
+
+While the icon is shown, wirecord looks at its release page on `github.com` once a day. The request says nothing about you, your computer or the version you use. If the page can't be reached, wirecord stays quiet and tries again an hour later. `.\wirecord doctor` looks at the same page and prints the result.
+
+If you don't want the notification, turn it off in the notification settings of Windows. The menu still shows the new version. A wirecord you built yourself has no version number, so it doesn't check.
+
 ## DNS rule
 
 While the tunnel is on, wirecord tells Windows to look up only Discord's names at Cloudflare (`1.1.1.1`). That way Discord finds the right address even when your computer is connected to two networks at once. wirecord removes the rule when the tunnel stops and never touches the DNS settings of your network adapters.
@@ -63,7 +69,7 @@ Never share the files in the `private` folder. Your account's secret key is in t
 | `1`  | The command failed  |
 | `2`  | The command was mistyped |
 
-`status` returns `0` only if Discord can connect through WARP, and `doctor` only if it finds no problems.
+`status` returns `0` only if Discord can connect through WARP, and `doctor` only if it finds no problems. A new version does not count as a problem.
 
 ## Language and version
 

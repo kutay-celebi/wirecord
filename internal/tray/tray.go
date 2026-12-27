@@ -27,9 +27,10 @@ type Look struct {
 	State      State
 	Locked     bool // The menu cannot be used until the state changes.
 	Status     string
-	Reconnect  bool // The menu offers to connect.
-	Disconnect bool // The menu offers to stop the tunnel.
-	Autostart  bool // The mark at the menu item.
+	Reconnect  bool   // The menu offers to connect.
+	Disconnect bool   // The menu offers to stop the tunnel.
+	Autostart  bool   // The mark at the menu item.
+	Update     string // The menu item for a new version, or empty.
 }
 
 // Event is something the app has to react to.
@@ -40,6 +41,8 @@ const (
 	// Disconnect stops the tunnel but keeps the icon.
 	Disconnect
 	ToggleAutostart
+	// Update opens the page with the new version.
+	Update
 	// Close stops the tunnel and removes the icon.
 	Close
 	// Opened means that wirecord was opened again while its icon is shown.
@@ -49,7 +52,9 @@ const (
 	Quit
 )
 
-// Labels are the texts of the menu items.
+// Labels are the texts of the menu that stay the same.
 type Labels struct {
+	Version string // Of the running wirecord.
+
 	Reconnect, Disconnect, Autostart, Close string
 }

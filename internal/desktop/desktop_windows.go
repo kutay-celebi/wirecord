@@ -155,6 +155,13 @@ var (
 	shellLinkClass = windows.GUID{Data1: 0x00021401, Data4: [8]byte{0xC0, 0, 0, 0, 0, 0, 0, 0x46}}
 	shellLinkID    = windows.GUID{Data1: 0x000214F9, Data4: [8]byte{0xC0, 0, 0, 0, 0, 0, 0, 0x46}}
 	persistFileID  = windows.GUID{Data1: 0x0000010B, Data4: [8]byte{0xC0, 0, 0, 0, 0, 0, 0, 0x46}}
+
+	propertyStoreID = windows.GUID{Data1: 0x886D8EEB, Data2: 0x8CF2, Data3: 0x4446, Data4: [8]byte{0x8D, 0x02, 0xCD, 0xBA, 0x1D, 0xBD, 0xCF, 0x99}}
+	// appIDProperty is System.AppUserModel.ID.
+	appIDProperty = struct {
+		set windows.GUID
+		id  uint32
+	}{windows.GUID{Data1: 0x9F4C2855, Data2: 0x9F79, Data3: 0x4B39, Data4: [8]byte{0xA8, 0xD0, 0xE1, 0xD4, 0x2D, 0xE1, 0xD5, 0xF3}}, 5}
 )
 
 // object is a COM object. Its methods are known by their position.
@@ -164,8 +171,9 @@ type object struct {
 
 const (
 	queryInterface = 0
-	release        = 2
-	saveFile       = 6
+	releaseObject  = 2
+	setValue       = 6 // IPropertyStore
+	saveFile       = 6 // IPersistFile
 	setPath        = 20
 )
 
@@ -178,14 +186,21 @@ func (o *object) call(method int, args ...uintptr) error {
 	return nil
 }
 
-func createShortcut(path, target string) error {
+func (o *object) release() { _ = o.call(releaseObject) }
+
+// withCOM runs do on a thread that can use COM objects.
+func withCOM(do func() error) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	if err := windows.CoInitializeEx(0, windows.COINIT_APARTMENTTHREADED); err != nil && !errors.Is(err, windows.Errno(windows.S_FALSE)) {
 		return err
 	}
 	defer windows.CoUninitialize()
+	return do()
+}
 
+// createShortcut also makes target the program that appID belongs to.
+func createShortcut(path, target string) error {
 	targetText, err := windows.UTF16PtrFromString(target)
 	if err != nil {
 		return err
@@ -194,19 +209,38 @@ func createShortcut(path, target string) error {
 	if err != nil {
 		return err
 	}
-	var link, file *object
-	const inProcess = 1
-	if result, _, _ := coCreateInstance.Call(uintptr(unsafe.Pointer(&shellLinkClass)), 0, inProcess,
-		uintptr(unsafe.Pointer(&shellLinkID)), uintptr(unsafe.Pointer(&link))); int32(result) < 0 {
-		return windows.Errno(uint32(result))
-	}
-	defer func() { _ = link.call(release) }()
-	if err := link.call(setPath, uintptr(unsafe.Pointer(targetText))); err != nil {
+	idText, err := windows.UTF16PtrFromString(appID)
+	if err != nil {
 		return err
 	}
-	if err := link.call(queryInterface, uintptr(unsafe.Pointer(&persistFileID)), uintptr(unsafe.Pointer(&file))); err != nil {
-		return err
-	}
-	defer func() { _ = file.call(release) }()
-	return file.call(saveFile, uintptr(unsafe.Pointer(pathText)), 1)
+	return withCOM(func() error {
+		var link, properties, file *object
+		const inProcess = 1
+		if result, _, _ := coCreateInstance.Call(uintptr(unsafe.Pointer(&shellLinkClass)), 0, inProcess,
+			uintptr(unsafe.Pointer(&shellLinkID)), uintptr(unsafe.Pointer(&link))); int32(result) < 0 {
+			return windows.Errno(uint32(result))
+		}
+		defer link.release()
+		if err := link.call(setPath, uintptr(unsafe.Pointer(targetText))); err != nil {
+			return err
+		}
+		if err := link.call(queryInterface, uintptr(unsafe.Pointer(&propertyStoreID)), uintptr(unsafe.Pointer(&properties))); err != nil {
+			return err
+		}
+		defer properties.release()
+		const wideString = 31
+		id := struct {
+			kind uint16
+			text *uint16
+			rest uintptr
+		}{kind: wideString, text: idText}
+		if err := properties.call(setValue, uintptr(unsafe.Pointer(&appIDProperty)), uintptr(unsafe.Pointer(&id))); err != nil {
+			return err
+		}
+		if err := link.call(queryInterface, uintptr(unsafe.Pointer(&persistFileID)), uintptr(unsafe.Pointer(&file))); err != nil {
+			return err
+		}
+		defer file.release()
+		return file.call(saveFile, uintptr(unsafe.Pointer(pathText)), 1)
+	})
 }

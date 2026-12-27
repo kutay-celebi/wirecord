@@ -50,7 +50,7 @@ type app struct {
 	dialogs  dialogs
 	// openSetup returns nil when the setup window cannot be used.
 	openSetup func(look tray.SetupLook) setupWindow
-	runTray   func(labels tray.Labels, events chan tray.Event, work func(show func(tray.Look))) error
+	runTray   func(labels tray.Labels, events chan tray.Event, work func(func(tray.Look))) error
 }
 
 // errReported means the output already says what is wrong.

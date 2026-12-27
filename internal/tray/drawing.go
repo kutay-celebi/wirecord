@@ -91,6 +91,8 @@ func (p *panel) drawHeader() {
 	}
 	c.text(brandStyle, "wirecord", point{padding, 32}, paper, dry)
 	c.text(brandStyle, "wirecord", point{padding, 32}, ink, flooded)
+	c.text(detailStyle, p.version, point{p.versionLeft(), 32}, quiet, dry)
+	c.text(detailStyle, p.version, point{p.versionLeft(), 32}, faded(ink, 0.7), flooded)
 
 	p.drawScene(area, dry, flooded)
 
@@ -109,6 +111,9 @@ func (p *panel) drawHeader() {
 		c.text(detailStyle, line, point{left, sceneHeight + 44 + float64(i)*detailLine}, faded(quiet, appear*p.details/float64(len(details))))
 	}
 }
+
+// versionLeft is behind the name.
+func (p *panel) versionLeft() float64 { return padding + p.canvas.width(brandStyle, "wirecord") + 7 }
 
 func (p *panel) drawScene(area box, dry, flooded shape) {
 	c := p.canvas
@@ -239,13 +244,32 @@ func (p *panel) drawRows() {
 		top := p.rowTop(i)
 		alpha := strength * r.height * r.height
 		middle := top + rowHeight*r.height/2
+		left := float64(padding)
+		if r.event == Update {
+			p.drawDownload(point{left + downloadRadius, middle}, alpha)
+			left += downloadRoom
+		}
 		// The text changes its color exactly where the marker is.
-		c.text(rowStyle, r.label, point{padding, middle + 5}, faded(paper, alpha), outside(marker))
-		c.text(rowStyle, r.label, point{padding, middle + 5}, faded(ink, alpha), marker)
+		c.text(rowStyle, r.label, point{left, middle + 5}, faded(paper, alpha), outside(marker))
+		c.text(rowStyle, r.label, point{left, middle + 5}, faded(ink, alpha), marker)
 		if r.event == ToggleAutostart {
 			p.drawSwitch(point{panelWidth - padding - 17, middle}, alpha, marker)
 		}
 	}
+}
+
+// drawDownload makes the row of a new version look different from the others.
+func (p *panel) drawDownload(center point, alpha float64) {
+	c := p.canvas
+	area := box{center.x, center.y, center.x, center.y}.grow(downloadRadius + 1)
+	at := func(x, y float64) point { return center.add(point{x, y}) }
+	c.fill(area, faded(red, alpha), circle(center, downloadRadius))
+	// One shape, because lines on top of each other would be seen while the row
+	// appears.
+	arrow := either(slab(at(0, -1.2), 1.8, 7, 0.9, 0),
+		slab(at(-1.7, 0.9), 1.8, 6, 0.9, -math.Pi/4), slab(at(1.7, 0.9), 1.8, 6, 0.9, math.Pi/4),
+		slab(at(0, 5), 7.6, 1.8, 0.9, 0))
+	c.fill(area, faded(paper, alpha), arrow)
 }
 
 func (p *panel) drawSwitch(center point, alpha float64, marker shape) {

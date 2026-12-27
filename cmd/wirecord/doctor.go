@@ -33,6 +33,7 @@ func doctor(a *app) error {
 	d.checkFolders()
 	d.checkNetworkDNS(anyTunnel)
 	d.checkConnection(running)
+	d.checkUpdate()
 	if d.problems > 0 {
 		return errReported
 	}

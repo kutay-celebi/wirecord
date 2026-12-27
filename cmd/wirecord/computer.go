@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"wirecord/internal/daemon"
+	"wirecord/internal/desktop"
 	"wirecord/internal/discord"
 	"wirecord/internal/probe"
 	"wirecord/internal/store"
@@ -43,6 +44,8 @@ type computer interface {
 	// IsInstalledProgram compares this program with the copy. The error
 	// matches fs.ErrNotExist when there is no copy.
 	IsInstalledProgram() (bool, error)
+	// InstalledVersion is the version of the copy.
+	InstalledVersion() (string, error)
 	// The entries are the Start menu shortcut, the line in the list of
 	// installed apps and the line in the list of startup apps.
 	InstallEntries() error
@@ -86,4 +89,16 @@ type computer interface {
 	// that could lead to the internet.
 	HasNetwork() bool
 	Online() bool
+
+	// LatestVersion is the last published version of wirecord.
+	LatestVersion() (string, error)
+	// NotifiedVersion is the last version that this user has seen a
+	// notification for, or empty.
+	NotifiedVersion() string
+	SetNotifiedVersion(string) error
+	ForgetNotifiedVersion() error
+	// ShowNotice shows a notification until the user closes it.
+	ShowNotice(desktop.Notice) error
+	CloseNotice()
+	OpenPage(url string) error
 }

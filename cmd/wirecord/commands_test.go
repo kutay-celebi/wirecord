@@ -15,6 +15,7 @@ import (
 	"wirecord/internal/i18n"
 	"wirecord/internal/probe"
 	"wirecord/internal/profile"
+	"wirecord/internal/release"
 	"wirecord/internal/warp/warptest"
 	"wirecord/internal/wiresock"
 )
@@ -358,6 +359,7 @@ func TestDoctor(t *testing.T) {
 	healthy := map[i18n.Key]string{
 		i18n.CheckWiresock: ok, i18n.CheckService: ok, i18n.CheckDaemon: ok, i18n.CheckConfig: ok, i18n.CheckFolders: ok,
 		i18n.CheckNetworkDNS: skipped, i18n.CheckWarp: ok, i18n.CheckDiscord: ok,
+		i18n.CheckUpdate: skipped,
 	}
 	off := map[i18n.Key]string{
 		i18n.CheckService: problem, i18n.CheckNetworkDNS: ok, i18n.CheckWarp: skipped, i18n.CheckDiscord: skipped,
@@ -452,6 +454,41 @@ func TestDoctor(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestDoctorShowsTheVersion(t *testing.T) {
+	tests := map[string]struct {
+		version, latest string
+		outcome, text   i18n.Key
+		args            []any
+	}{
+		"new version": {"0.1.0", "0.2.0", i18n.DoctorInfo, i18n.DoctorNewVersion, []any{"0.2.0", "0.1.0", release.Page}},
+		"current":     {"0.2.0", "0.2.0", i18n.DoctorOK, i18n.DoctorCurrent, []any{"0.2.0"}},
+		"unpublished": {"0.3.0", "0.2.0", i18n.DoctorOK, i18n.DoctorCurrent, []any{"0.3.0"}},
+		"prerelease":  {"0.2.0-rc.1", "0.2.0", i18n.DoctorInfo, i18n.DoctorNewVersion, []any{"0.2.0", "0.2.0-rc.1", release.Page}},
+		"no answer":   {"0.1.0", "", i18n.DoctorInfo, i18n.DoctorNoAnswer, []any{"0.1.0"}},
+		"local build": {"dev", "0.2.0", i18n.DoctorSkipped, i18n.DoctorLocalBuild, nil},
+	}
+	for name, test := range tests {
+		for _, lang := range i18n.Languages {
+			setVersion(t, test.version)
+			c := installed(t, true)
+			c.latest = test.latest
+			code, output := runOn(c, lang, "", "doctor")
+			if code != exitOK || len(c.changes) != 0 || c.notified != "" {
+				t.Errorf("%s: code %d, changes %v", name, code, c.changes)
+			}
+			lines := strings.Split(strings.TrimSpace(output), "\n")
+			last := lines[len(lines)-1]
+			if !strings.HasPrefix(last, lang.Text(test.outcome)+" ") ||
+				!strings.HasSuffix(last, " "+lang.Text(i18n.CheckUpdate)+": "+lang.Text(test.text, test.args...)) {
+				t.Errorf("%s, %s: %q", name, lang, last)
+			}
+			if (test.version == "dev") != (c.searches == 0) {
+				t.Errorf("%s: %d searches", name, c.searches)
+			}
+		}
 	}
 }
 

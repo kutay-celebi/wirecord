@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"wirecord/internal/daemon"
+	"wirecord/internal/desktop"
 	"wirecord/internal/discord"
 	"wirecord/internal/elevate"
 	"wirecord/internal/i18n"
@@ -47,7 +48,8 @@ type fakeComputer struct {
 	state        *store.State
 	config       []byte
 	program      bool
-	different    bool // The program is not the running one.
+	different    bool   // The program is not the running one.
+	version      string // Of the program.
 	entries      bool
 	trayOpen     bool
 	daemon       bool
@@ -69,6 +71,14 @@ type fakeComputer struct {
 
 	asked int  // Commands that the daemon took.
 	hung  bool // The daemon takes commands but does nothing.
+
+	latest   string        // The last published version.
+	searches int           // How often somebody asked for it.
+	answer   chan struct{} // If set, the answer comes when it is closed.
+	notified string
+	notices  []string       // The titles of all that were shown.
+	notice   desktop.Notice // On the screen now.
+	pages    []string       // Opened in the browser.
 
 	fail    map[string]error // By name of the change.
 	changes []string
@@ -188,6 +198,12 @@ func (c *fakeComputer) IsInstalledProgram() (bool, error) {
 		return false, fs.ErrNotExist
 	}
 	return !c.different, nil
+}
+func (c *fakeComputer) InstalledVersion() (string, error) {
+	if c.version == "" {
+		return "", errors.New("no properties")
+	}
+	return c.version, nil
 }
 func (c *fakeComputer) InstallEntries() error {
 	c.entries = true
@@ -346,6 +362,44 @@ func (c *fakeComputer) NetworkDNS(tunnelOn bool) probe.DNS {
 		return probe.DNSSkipped
 	}
 	return c.dns
+}
+
+func (c *fakeComputer) LatestVersion() (string, error) {
+	c.searches++
+	if c.answer != nil {
+		<-c.answer
+	}
+	if c.latest == "" {
+		return "", errors.New("no answer from GitHub")
+	}
+	return c.latest, nil
+}
+func (c *fakeComputer) NotifiedVersion() string { return c.notified }
+func (c *fakeComputer) SetNotifiedVersion(version string) error {
+	if err := c.fail["save notified"]; err != nil {
+		return err
+	}
+	c.notified = version
+	return nil
+}
+func (c *fakeComputer) ForgetNotifiedVersion() error {
+	if c.admin {
+		return errors.New("this is the registry of the administrator")
+	}
+	c.notified = ""
+	return nil
+}
+func (c *fakeComputer) ShowNotice(notice desktop.Notice) error {
+	if err := c.fail["show notice"]; err != nil {
+		return err
+	}
+	c.notices, c.notice = append(c.notices, notice.Title), notice
+	return nil
+}
+func (c *fakeComputer) CloseNotice() { c.notice = desktop.Notice{} }
+func (c *fakeComputer) OpenPage(url string) error {
+	c.pages = append(c.pages, url)
+	return c.fail["open page"]
 }
 
 func (c *fakeComputer) changed(name string) bool { return slices.Contains(c.changes, name) }

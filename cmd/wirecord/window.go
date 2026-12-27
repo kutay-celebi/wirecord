@@ -106,7 +106,7 @@ func open(a *app) error {
 	}
 	if !same {
 		a.useSetupWindow()
-		update, err := a.confirm(i18n.UpdateQuestion)
+		update, err := a.confirmReplacement()
 		if err != nil {
 			return err
 		}

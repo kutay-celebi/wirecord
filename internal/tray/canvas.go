@@ -52,6 +52,16 @@ func slab(center point, width, height, radius, angle float64) shape {
 	}
 }
 
+func either(shapes ...shape) shape {
+	return func(p point) float64 {
+		distance := math.Inf(1)
+		for _, inside := range shapes {
+			distance = min(distance, inside(p))
+		}
+		return distance
+	}
+}
+
 func outside(inside shape) shape { return func(p point) float64 { return -inside(p) } }
 
 // notched is a rectangle without its upper left and lower right corners.

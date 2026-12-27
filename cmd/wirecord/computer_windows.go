@@ -15,6 +15,7 @@ import (
 	"wirecord/internal/elevate"
 	"wirecord/internal/nameserver"
 	"wirecord/internal/probe"
+	"wirecord/internal/release"
 	"wirecord/internal/store"
 	"wirecord/internal/tray"
 	"wirecord/internal/wiresock"
@@ -60,6 +61,7 @@ func (c windowsComputer) ProgramPath() string { return c.program }
 func (c windowsComputer) InstallProgram() error             { return store.InstallProgram(c.program) }
 func (c windowsComputer) RemoveProgram() error              { return store.RemoveProgram(c.program) }
 func (c windowsComputer) IsInstalledProgram() (bool, error) { return store.IsThisProgram(c.program) }
+func (c windowsComputer) InstalledVersion() (string, error) { return store.ProgramVersion(c.program) }
 func (c windowsComputer) InstallEntries() error             { return desktop.Install(c.program) }
 func (windowsComputer) RemoveEntries() error                { return desktop.Remove() }
 
@@ -125,3 +127,13 @@ func (c windowsComputer) Check() (probe.Result, error) { return probe.Run(c.prog
 func (windowsComputer) NetworkDNS(tunnelOn bool) probe.DNS {
 	return probe.NetworkDNS(context.Background(), tunnelOn)
 }
+
+func (windowsComputer) LatestVersion() (string, error) { return release.Latest() }
+func (windowsComputer) NotifiedVersion() string        { return desktop.NotifiedVersion() }
+func (windowsComputer) SetNotifiedVersion(version string) error {
+	return desktop.SetNotifiedVersion(version)
+}
+func (windowsComputer) ForgetNotifiedVersion() error           { return desktop.ForgetNotifiedVersion() }
+func (windowsComputer) ShowNotice(notice desktop.Notice) error { return notice.Show() }
+func (windowsComputer) CloseNotice()                           { desktop.CloseNotice() }
+func (windowsComputer) OpenPage(url string) error              { return desktop.OpenPage(url) }

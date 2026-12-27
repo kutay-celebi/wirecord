@@ -204,6 +204,10 @@ func setupLooks(lang i18n.Lang) map[string]SetupLook {
 	first := setupLook(lang, -1)
 	first.Title, first.Text, first.Choices = lang.Text(i18n.SetupQuestion), lang.Text(i18n.DNSNotice), []string{yes, no}
 
+	newer, older := first, first
+	newer.Title, newer.Text, _ = strings.Cut(lang.Text(i18n.NewerQuestion, "10.20.30", "10.20.30-rc.1"), "\n")
+	older.Title, older.Text, _ = strings.Cut(lang.Text(i18n.OlderQuestion, "10.20.30", "10.20.31"), "\n")
+
 	admin := setupLook(lang, 0, lang.Text(i18n.AdminNotice))
 	loading := setupLook(lang, 2, append(details[:2:2], lang.Text(i18n.WiresockDownloading))...)
 
@@ -228,6 +232,7 @@ func setupLooks(lang i18n.Lang) map[string]SetupLook {
 	return map[string]SetupLook{
 		"1 first": first, "2 admin": admin, "3 question": question(lang), "4 loading": loading, "5 service": service, "6 masking": masking,
 		"7 finished": finished, "8 failed": failed, "9 finished with notes": finishedNotes,
+		"10 newer": newer, "11 older": older,
 	}
 }
 
@@ -238,6 +243,9 @@ func TestSetupFits(t *testing.T) {
 			t.Logf("%s %s: %v", lang, name, p.height())
 			if p.height() > setupMaxHeight {
 				t.Errorf("%s %s: %v is too high", lang, name, p.height())
+			}
+			if p.canvas.width(p.titleStyle(), look.Title) > setupTextWidth {
+				t.Errorf("%s %s: the title is too long", lang, name)
 			}
 			p.draw()
 			if folder := os.Getenv("WIRECORD_PICTURES"); folder != "" {

@@ -145,6 +145,11 @@ const (
 	DoctorNoWarp       Key = "doctor.no_warp"
 	DoctorNeedsService Key = "doctor.needs_service"
 	DoctorNeedsWarp    Key = "doctor.needs_warp"
+	CheckUpdate        Key = "doctor.update"
+	DoctorNewVersion   Key = "doctor.new_version"
+	DoctorCurrent      Key = "doctor.current"
+	DoctorNoAnswer     Key = "doctor.no_answer"
+	DoctorLocalBuild   Key = "doctor.local_build"
 
 	RemoveQuestion     Key = "remove.question"
 	RemoveDeclined     Key = "error.remove_declined"
@@ -167,12 +172,20 @@ const (
 	TrayDisconnect   Key = "tray.disconnect"
 	TrayAutostart    Key = "tray.autostart"
 	TrayClose        Key = "tray.close"
+	TrayUpdate       Key = "tray.update"
+	UpdateTitle      Key = "tray.update_title"
+	UpdateText       Key = "tray.update_text"
+	UpdateOpen       Key = "tray.update_open"
+	UpdateClose      Key = "tray.update_close"
+	PageNotOpened    Key = "error.page_not_opened"
 	TrayStillOpen    Key = "error.tray_open"
 	OpenFromStart    Key = "tray.open_from_start"
 	SetupQuestion    Key = "window.setup"
 	SetupFinished    Key = "window.setup_done"
 	SetupRetry       Key = "window.setup_retry"
 	UpdateQuestion   Key = "window.update"
+	NewerQuestion    Key = "window.update_newer"
+	OlderQuestion    Key = "window.update_older"
 	SetupRunning     Key = "window.setup_running"
 	SetupWaiting     Key = "window.setup_waiting"
 	SetupFailed      Key = "window.setup_failed"
@@ -309,6 +322,11 @@ var messages = map[Lang]map[Key]string{
 		DoctorNoWarp:       "WARP isn't answering. Check your internet connection, then run wirecord up, which also tries the settings that hide the tunnel.",
 		DoctorNeedsService: "the tunnel service isn't running",
 		DoctorNeedsWarp:    "no WARP connection",
+		CheckUpdate:        "wirecord version",
+		DoctorNewVersion:   "Version %s is out and you have %s. Download it from %s",
+		DoctorCurrent:      "%s, the latest one",
+		DoctorNoAnswer:     "You have %s. Couldn't find out whether there is a newer one.",
+		DoctorLocalBuild:   "you built this wirecord yourself, so it has no version number",
 
 		RemoveQuestion:     "This stops the tunnel and deletes wirecord's service, its files and the WARP account on this computer. Discord and the WireSock app stay.\nContinue?",
 		RemoveDeclined:     "Nothing was removed.",
@@ -331,11 +349,19 @@ var messages = map[Lang]map[Key]string{
 		TrayDisconnect:   "Disconnect",
 		TrayAutostart:    "Open at startup",
 		TrayClose:        "Close",
+		TrayUpdate:       "Get version %s",
+		UpdateTitle:      "wirecord %s is out",
+		UpdateText:       "You'll also find the download page in wirecord's menu.",
+		UpdateOpen:       "Open download page",
+		UpdateClose:      "Close",
+		PageNotOpened:    "Couldn't open your browser. You can download the new version from %s",
 		OpenFromStart:    "wirecord is set up, but this account couldn't open its icon. Open wirecord from the Start menu.",
 		TrayStillOpen:    "Couldn't close wirecord's icon. Choose Close in its menu and try again. If other users are signed in to Windows, check their sessions too.",
 		SetupQuestion:    "Set up wirecord on this computer?",
 		SetupFinished:    "wirecord is ready\nDiscord now goes through Cloudflare WARP. You can close wirecord from its icon next to the clock and open it again from the Start menu.\n\nDeleting the file you downloaded won't remove wirecord. To do that, go to the installed apps in Windows settings.",
 		SetupRetry:       "To try again, reopen wirecord. It won't repeat the steps that are done.",
+		NewerQuestion:    "Update wirecord to %s?\nYou have version %s now. You'll keep your WARP account and settings.",
+		OlderQuestion:    "Go back to wirecord %s?\nThis file is older than the version on your computer, which is %s. You'll keep your WARP account and settings.",
 		UpdateQuestion:   "Replace the installed wirecord?\nThis file is different from the wirecord on your computer. You'll keep your WARP account and settings.",
 		SetupRunning:     "Setting up wirecord",
 		SetupWaiting:     "wirecord needs your OK",
@@ -471,6 +497,11 @@ var messages = map[Lang]map[Key]string{
 		DoctorNoWarp:       "WARP yanıt vermiyor. İnternetinizi kontrol edin, sonra wirecord up komutunu çalıştırın. Bu komut tüneli gizleyen ayarları da dener.",
 		DoctorNeedsService: "tünel servisi çalışmıyor",
 		DoctorNeedsWarp:    "WARP bağlantısı yok",
+		CheckUpdate:        "wirecord sürümü",
+		DoctorNewVersion:   "%s sürümü yayımlandı, sizdeki %s. Şu adresten indirebilirsiniz: %s",
+		DoctorCurrent:      "%s, en yenisi",
+		DoctorNoAnswer:     "Sizdeki sürüm %s. Daha yenisi olup olmadığı öğrenilemedi.",
+		DoctorLocalBuild:   "bu wirecord'u kendiniz derlediniz, sürüm numarası yok",
 
 		RemoveQuestion:     "Tünel durdurulacak. wirecord'un servisi, dosyaları ve bu bilgisayardaki WARP hesabı silinecek. Discord'a ve WireSock uygulamasına dokunulmayacak.\nDevam edilsin mi?",
 		RemoveDeclined:     "Hiçbir şey kaldırılmadı.",
@@ -493,11 +524,19 @@ var messages = map[Lang]map[Key]string{
 		TrayDisconnect:   "Bağlantıyı kes",
 		TrayAutostart:    "Başlangıçta aç",
 		TrayClose:        "Kapat",
+		TrayUpdate:       "%s sürümünü indir",
+		UpdateTitle:      "wirecord %s yayımlandı",
+		UpdateText:       "İndirme sayfasına wirecord'un menüsünden de ulaşabilirsiniz.",
+		UpdateOpen:       "İndirme sayfasını aç",
+		UpdateClose:      "Kapat",
+		PageNotOpened:    "Tarayıcınız açılamadı. Yeni sürümü şu adresten indirebilirsiniz: %s",
 		OpenFromStart:    "wirecord kuruldu ama ikonu bu hesaptan açılamadı. wirecord'u Başlat menüsünden açın.",
 		TrayStillOpen:    "wirecord'un ikonu kapatılamadı. İkonun menüsünden Kapat'ı seçip yeniden deneyin. Windows'ta oturumu açık başka kullanıcılar varsa onlarınkine de bakın.",
 		SetupQuestion:    "wirecord bu bilgisayara kurulsun mu?",
 		SetupFinished:    "wirecord hazır\nDiscord artık Cloudflare WARP'tan geçiyor. wirecord'u saatin yanındaki ikondan kapatabilir, Başlat menüsünden yeniden açabilirsiniz.\n\nİndirdiğiniz dosyayı silmek wirecord'u kaldırmaz. Kaldırmak isterseniz Windows ayarlarındaki yüklü uygulamalara bakın.",
 		SetupRetry:       "Yeniden denemek için wirecord'u tekrar açın. Biten adımlar tekrarlanmaz.",
+		NewerQuestion:    "wirecord %s sürümüne güncellensin mi?\nŞu an %s sürümünü kullanıyorsunuz. WARP hesabınız ve ayarlarınız kalır.",
+		OlderQuestion:    "wirecord %s sürümüne dönülsün mü?\nBu dosya, bilgisayarınızdaki %s sürümünden daha eski. WARP hesabınız ve ayarlarınız kalır.",
 		UpdateQuestion:   "Kurulu wirecord değiştirilsin mi?\nBu dosya bilgisayarınızdaki wirecord'dan farklı. WARP hesabınız ve ayarlarınız kalır.",
 		SetupRunning:     "wirecord kuruluyor",
 		SetupWaiting:     "Onayınız gerekiyor",

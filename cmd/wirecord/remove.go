@@ -28,12 +28,18 @@ func remove(a *app) error {
 	if err != nil {
 		return err
 	}
+	// Windows does not know whose notice it is once the shortcut is gone.
+	a.computer.CloseNotice()
 	err = a.asAdministrator("remove")
 	if err != nil && wasOpen {
 		// After a removal that got far enough there is no program to open.
 		_ = a.computer.OpenTray()
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	// The administrator can be somebody else and could not delete it.
+	return a.computer.ForgetNotifiedVersion()
 }
 
 // removePrivileged can be repeated when it fails. The state goes after WireSock,
