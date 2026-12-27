@@ -88,7 +88,7 @@ func TestConnect(t *testing.T) {
 			tunnel:    fakeTunnel{works: profile.Junk},
 			attempted: profile.Steps[:2],
 			config:    profile.Junk,
-			text:      []string{"did not work with this setting: plain WireGuard", "hides the tunnel with this setting: extra packets."},
+			text:      []string{"Couldn't connect with plain WireGuard", "hides the tunnel with extra packets."},
 		},
 		"nothing works": {
 			tunnel:    fakeTunnel{works: "none"},
@@ -96,7 +96,7 @@ func TestConnect(t *testing.T) {
 			attempted: profile.Steps,
 			config:    profile.Junk,
 			err:       &connectError{profile.Steps},
-			text:      []string{"next one: extra packets that look like web traffic"},
+			text:      []string{"Trying extra packets that look like web traffic"},
 		},
 		"nothing works, first setup": {
 			tunnel:    fakeTunnel{works: "none"},

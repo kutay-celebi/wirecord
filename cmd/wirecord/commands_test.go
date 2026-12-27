@@ -99,7 +99,7 @@ func TestSetupContinuesAfterAFailure(t *testing.T) {
 			if code != exitFailure {
 				t.Fatalf("code %d:\n%s", code, output)
 			}
-			expect(t, output, "Setup stopped at this step: "+text(test.step))
+			expect(t, output, `Setup stopped at "`+text(test.step)+`"`)
 			if strings.Contains(output, text(i18n.Connected)) {
 				t.Error("a failed setup was reported as a success")
 			}
