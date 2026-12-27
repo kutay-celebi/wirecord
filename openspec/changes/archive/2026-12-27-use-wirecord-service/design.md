@@ -101,6 +101,8 @@ Yönetici terminalinden kurulumda tepsiyi izinsiz açmak için kısayol `explore
 - **Alternatif, servisin tepsiyi oturumda başlatması:** Bir servisin kullanıcı oturumunda süreç açması tam da şüpheli görünen davranışlardandır.
 - **Alternatif, hedef kullanıcının `HKCU` anahtarı:** İzin başka bir yönetici hesabıyla verilince yanlış kullanıcıya yazılır.
 
+2026-12-27 22:53'te "Başlangıçta aç" açıkken gerçek bilgisayar yeniden başlatıldı. İki servis 15 saniye, tepsi 25 saniye sonra çalışıyordu ve Discord tünelden bağlandı. Seçenek kapalıyken yeniden başlatma, kullanıcının kararıyla denenmedi. Bu durumu yalnızca otomatik testler kapsıyor.
+
 ### 5. Exe bilgileri ve derleme
 
 `winres.json` ürün adı ve açıklamayı taşır. Sürüm numarasını, yayımlanan dosyayı derleyen GoReleaser yazar, yerel derlemede `dev` görünür. Yerel derleme `mise run build` ile yapılır. İkisi de `-trimpath` kullanır, çünkü eski yerel derleme geliştiricinin klasör adlarını içeriyordu. Amaç gizliliktir, Defender'a karşı bir önlem sayılmaz.
@@ -158,6 +160,6 @@ Kullanıcı "Windows DNS ayarları değişmez" kuralının bu kadar gevşetilmes
 - [Defender yine uyarabilir] → 1. gruptaki deneme bunu yeniden yazmadan önce gösterir. İmzasız her derleme yeni bir dosya olduğu için kalıcı çözüm imza veya bildirim gerektirebilir.
 - [Sürekli çalışan SYSTEM süreci yeni bir saldırı yüzeyidir] → Dört sabit komut, sınırlı erişim kuralı, boyutu sınırlı istek ve bozuk girdi testleri.
 - [Kullanıcının hesabındaki her program tüneli açıp kapatabilir] → Görevlerle de böyleydi, kullanıcı 2026-12-27'de kabul etti.
-- [Servis bellek kullanır] → Son doğrulamada ölçülür ve buraya yazılır.
+- [Servis bellek kullanır] → 2026-12-27'de gerçek bilgisayarda yaklaşık 18 MB ölçüldü. Tepsi yaklaşık 38 MB, WireSock 25 MB kullanıyordu.
 - [Servis çalışırken kopya değiştirilemez] → `setup` önce tepsiyi ve servisi durdurur, bitince başlatır.
 - [Kullanıcı wirecord'u Görev Yöneticisi'nde başlangıçtan kapatabilir] → Tepsi açılmaz, tünel "Başlangıçta aç" tercihine göre davranır.

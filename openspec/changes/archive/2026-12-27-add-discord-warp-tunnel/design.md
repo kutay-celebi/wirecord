@@ -307,7 +307,7 @@ Bu ağ sade WireGuard'ı engellemediği için maskelemenin gerçek bir engeli a�
 
 `internal/wiresock` geliştirme makinesinde yönetici izniyle denendi. Servis rastgele anahtarlarla çalıştı, bu yüzden deneme yalnızca servis davranışını gösterir, tünel bağlantısını göstermez.
 
-- CLI paketi winget'in paket klasöründeki kopyasıyla kuruldu, ikinci çağrı yeniden sormadı ve kurmadı. Temiz bir sanal makinede henüz denenmedi.
+- CLI paketi winget'in paket klasöründeki kopyasıyla kuruldu, ikinci çağrı yeniden sormadı ve kurmadı. Temiz sanal makinedeki kurulum 9. bölümde.
 - Uygulama bağlıyken ret verilince bağlı kaldı, onay verilince bağlantısı kesildi.
 - Zorla kapatılan servis 5,0 saniye sonra kendiliğinden geri geldi. Normal durdurmadan sonra geri gelmedi.
 - Durdurup hemen başlatma iki denemede de hatasız çalıştı (2,2 ve 2,7 saniye).
@@ -331,7 +331,7 @@ Geliştirme makinesinde gerçek `setup`, `status`, `doctor`, `down`, `up` ve `re
 - İzinli sürecin ilerlemesi, soruları ve çıkış kodu ilk terminalde göründü.
 - `doctor` tünel kapalıyken ağın DNS engelini buldu.
 - `remove` kurulu kopyadan çalıştırıldı. Servis, iki klasör ve WireSock istemcisi silindi, WireSock uygulaması ve `wgcf-profile` kaldı. Taşınan kopya sonraki açılışta silinmek üzere kaydedildi, silindiği henüz görülmedi.
-- İzin penceresinin reddedilmesi denenemedi: bu makinede UAC yöneticilere sormadan izin veriyor (`ConsentPromptBehaviorAdmin = 0`).
+- İzin penceresinin reddedilmesi denenemedi: bu makinede UAC yöneticilere sormadan izin veriyor (`ConsentPromptBehaviorAdmin = 0`). Sanal makinede denendi, sonucu 9. bölümde.
 - **WARP'a ulaşılamadığında bilgisayardaki tüm programların DNS'i kesiliyor.** WARP adresleri güvenlik duvarıyla engellenip servis yeniden başlatıldı. Dış programların DNS sorguları 5. ve 30. saniyede zaman aşımına uğradı, IP adresiyle bağlantıları çalıştı. Engel kalkınca 8 saniye içinde düzeldi. Bu, "İnternet erişiminin tünele bağlanmaması" gereksinimini bozuyordu. Karar 13 bunun için eklendi, gereksinim de 3 dakikalık sınırla yeniden yazıldı.
 - Kural, çalışan tünelin açık bağlantısını kesmedi. Bu yüzden bağlantı kurulduktan sonraki kopma ayrıca ölçülemedi.
 
@@ -360,6 +360,28 @@ Geliştirme makinesinde gerçek kurulumla denendi. WARP adresleri güvenlik duva
 - Her iki durumda da DNS, kullanıcı bir şey yapmadan düzeldi. Tek bir DNS sorgusu 10 saniyeden uzun beklediği için kesintinin süresi tam ölçülemedi.
 - İki denemede de koruma kontrolü, DNS kesildikten kısa süre sonraya denk geldi. En kötü durum olan yaklaşık 2,5 dakika hesaplandı, ölçülmedi.
 - İlk denemede servis, duraklatma `state.json` dosyasına yazılmadan durduruldu ve `status` kısa süre "kapalı" dedi. Sıra değiştirildi: önce durum yazılır, sonra servis durdurulur. İkinci deneme düzeltilmiş kodla yapıldı.
+
+### 9. Temiz Windows sanal makinesi
+
+`main` dalındaki `e457c5b` sürümü, Hyper-V'de temiz bir Windows 11 Enterprise 25H2 (26200, İngilizce, UAC varsayılan ayarda) üzerinde denendi. Komutlar kullanıcının normal terminaline yazıldı.
+
+Yönetici hesabıyla (5.1, 7.1, 7.2 ve 9.1):
+
+- İzin penceresinde "Hayır" seçilince `setup` 1 koduyla bitti. Servis, görev, dosya veya WireSock kalmadı.
+- WireSock, Windows ile gelen eski winget sürümüyle (1.21) kuruldu. Cloudflare şartları reddedilip `setup` tekrarlanınca WireSock yeniden sorulmadı ve kurulum tamamlandı.
+- Yeniden başlatmadan sonra tünel kendiliğinden bağlandı. `down` ile kapatılan tünel de sonraki açılışta başladı.
+- `status` ve `doctor` açık ve kapalı tünelde beklenen sonucu ve çıkış kodunu verdi. `setup`, `up` ve `down` DNS ayarını değiştirmedi, dış program `warp=off` gördü.
+- Discord `setup` sonrasında kuruldu ve yeniden kurulum gerekmeden giriş ekranına ulaştı. Aynı anda dış bir programın (`curl`) `discord.com` bağlantısı ağ tarafından kesiliyordu.
+- `remove` her şeyi ve WireSock'u kaldırdı, Discord kaldı.
+
+Standart kullanıcı ve ayrı yönetici hesabıyla (9.2):
+
+- **WireSock kurulamıyor.** Yönetici hesabının açık oturumu yoksa Windows, winget'in paket listesini o hesaba kaydetmeyi reddediyor (`0x80073D19`) ve winget `0x8A15000F` ile bitiyor. Hesap hiç oturum açmadıysa winget ona kayıtlı da değil ve wirecord yanlış olarak "winget yok" diyor.
+- winget'i standart kullanıcı çalıştırınca kurulum tamamlandı. İzni bu kez winget'in açtığı WireSock kurulum paketi istedi.
+- WireSock böyle kurulduktan sonra `setup` tamamlandı. Tünel yalnızca standart kullanıcının Discord klasörlerini kapsadı ve onun Discord'u giriş ekranına ulaştı. `remove` önceden kurulu WireSock'a dokunmadı.
+- Aynı hesapla WireSock'un kaldırılması denenmedi. `remove` da winget'i yönetici olarak çalıştırdığı için aynı sorun beklenir.
+
+Discord hesabına giriş yapılmadı, bu yüzden mesajlaşma, ses ve güncelleme denenmedi.
 
 ### 1.8 Kararlara etkisi ve temizlik
 

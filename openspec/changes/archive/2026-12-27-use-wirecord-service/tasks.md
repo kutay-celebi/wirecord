@@ -32,4 +32,4 @@ Bu grup geliştirme makinesinde yönetici izni ister. Başlamadan önce kullanı
 Bu grup için de önce kullanıcıdan onay al, çünkü WireSock bağlantısı kesilir ve WARP hesabı açılır.
 
 - [ ] 5.1 Son derlemeyi gerçek Windows'ta çift tıklayarak kur, 30 dakika kullan, güncelle ve iki yolla kaldır. Doğrulama: Defender kaydı yok, `add-tray-app` design.md içindeki "Gerçek kurulum" tablosunun sonuçları aynı, kaldırmadan sonra servis, kayıt ve dosya kalmıyor, servisin bellek kullanımı design.md dosyasına yazıldı
-- [ ] 5.2 Bilgisayarı "Başlangıçta aç" açıkken ve kapalıyken yeniden başlat, bir kez de Hızlı Başlatma ile kapatıp aç. Doğrulama: tünel ve ikon spec'lerdeki gibi başlıyor veya kapalı kalıyor
+- [ ] 5.2 Bilgisayarı "Başlangıçta aç" açıkken yeniden başlat, bir kez de Hızlı Başlatma ile kapatıp aç. Doğrulama: tünel ve ikon spec'lerdeki gibi başlıyor. Seçenek kapalıyken yeniden başlatma, kullanıcının kararıyla denenmiyor

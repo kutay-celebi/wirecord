@@ -34,7 +34,7 @@ Bu grup kullanıcının mevcut WireSock bağlantısını keser. Başlamadan önc
 
 ## 5. WireSock yönetimi
 
-- [ ] 5.1 WireSock istemcisini ve sürümünü bul, yoksa onayla winget'ten kur. Doğrulama: testler kurulu, onay, ret ve winget yok durumlarını kapsıyor, temiz bir Windows sanal makinesinde gerçek kurulum tamamlanıyor
+- [x] 5.1 WireSock istemcisini ve sürümünü bul, yoksa onayla winget'ten kur. Doğrulama: testler kurulu, onay, ret ve winget yok durumlarını kapsıyor, temiz bir Windows sanal makinesinde gerçek kurulum tamamlanıyor
 - [x] 5.2 Servisi kurma, başlatma, durdurma, silme ve hata sonrası yeniden başlatma ayarını ekle. Doğrulama: servis süreci zorla kapatıldığında kendiliğinden geri geliyor, durdurulduktan hemen sonra başlatıldığında hata vermiyor ve tekrarlanan kurulum ikinci servis oluşturmuyor
 - [x] 5.3 Servis sahipliği kontrolünü ekle. Doğrulama: testler wirecord'a ait, başka araca ait ve var olmayan servisi kapsıyor
 - [x] 5.4 Bağlı WireSock uygulaması için onay ve bağlantı kesme akışını ekle. Doğrulama: testler onay, ret ve durumun anlaşılamadığı hâli kapsıyor, ret hâlinde uygulama bağlı kalıyor
@@ -47,8 +47,8 @@ Bu grup kullanıcının mevcut WireSock bağlantısını keser. Başlamadan önc
 
 ## 7. Komutlar
 
-- [ ] 7.1 Yönetici iznini isteme ve sonucu ilk terminale aktarma akışını ekle. Doğrulama: normal terminalde ilerleme aynı pencerede görünüyor ve reddedilen izin değişiklik yapmadan hata döndürüyor
-- [ ] 7.2 `setup` komutunu kaldığı yerden devam edecek şekilde yaz, DNS etkisini tünel başlamadan önce göster. Doğrulama: testler DNS uyarısını, her adımda hatayı ve sonrasında devam etmeyi kapsıyor, README'deki kurulum adımları temiz sanal makinede çalışıyor
+- [x] 7.1 Yönetici iznini isteme ve sonucu ilk terminale aktarma akışını ekle. Doğrulama: normal terminalde ilerleme aynı pencerede görünüyor ve reddedilen izin değişiklik yapmadan hata döndürüyor
+- [x] 7.2 `setup` komutunu kaldığı yerden devam edecek şekilde yaz, DNS etkisini tünel başlamadan önce göster. Doğrulama: testler DNS uyarısını, her adımda hatayı ve sonrasında devam etmeyi kapsıyor, README'deki kurulum adımları temiz sanal makinede çalışıyor
 - [x] 7.3 `up` ve `down` komutlarını yaz. Doğrulama: testler açık, kapalı, kurulmamış ve bağlantı doğrulanamayan durumları kapsıyor, README güncel
 - [x] 7.4 `status` komutunu yaz. Doğrulama: dört durumun testi geçiyor ve komut yönetici izni istemiyor
 - [x] 7.5 `doctor` komutunu ve README'deki sorun giderme bölümünü yaz. Doğrulama: her kontrol için başarı, hata ve atlanma testleri ile WireSock uygulaması çakışması testi geçiyor
@@ -64,6 +64,6 @@ Bu grup kullanıcının mevcut WireSock bağlantısını keser. Başlamadan önc
 
 ## 9. Bütünleşik doğrulama
 
-- [ ] 9.1 Temiz Windows sanal makinesinde kurulumdan kaldırmaya tüm akışı dene. Doğrulama: `setup`, yeniden başlatma, `status`, `down`, `up`, `doctor` ve `remove` spec'lerdeki sonuçları veriyor
+- [x] 9.1 Temiz Windows sanal makinesinde kurulumdan kaldırmaya tüm akışı dene. Doğrulama: `setup`, yeniden başlatma, `status`, `down`, `up`, `doctor` ve `remove` spec'lerdeki sonuçları veriyor
 - [ ] 9.2 Standart kullanıcı ve ayrı yönetici hesabıyla kurulumu dene. Doğrulama: tünel standart kullanıcının Discord'unu kapsıyor
 - [ ] 9.3 DNS engeli olan gerçek ağda Discord mesajlaşma, ses ve güncellemeyi dene. Doğrulama: üçü de çalışıyor, tarayıcı kendi IP adresini gösteriyor ve DNS ayarları kurulum öncesiyle aynı
