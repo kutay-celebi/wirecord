@@ -28,6 +28,7 @@ const (
 	CommandStatus   Key = "command.status"
 	CommandDoctor   Key = "command.doctor"
 	CommandRemove   Key = "command.remove"
+	CommandVersion  Key = "command.version"
 	CommandHelp     Key = "command.help"
 	ErrorPrefix     Key = "error.prefix"
 	YesNo           Key = "question.answers"
@@ -166,6 +167,7 @@ var messages = map[Lang]map[Key]string{
 		CommandStatus:   "show whether the tunnel is working",
 		CommandDoctor:   "find problems and show how to fix them",
 		CommandRemove:   "undo what wirecord installed",
+		CommandVersion:  "show the version of wirecord",
 		CommandHelp:     "show this help",
 		ErrorPrefix:     "Error: %s",
 		YesNo:           "[y/N]",
@@ -302,6 +304,7 @@ var messages = map[Lang]map[Key]string{
 		CommandStatus:   "tünelin çalışıp çalışmadığını gösterir",
 		CommandDoctor:   "sorunları bulur ve çözümünü gösterir",
 		CommandRemove:   "wirecord'un kurduklarını geri alır",
+		CommandVersion:  "wirecord'un sürümünü gösterir",
 		CommandHelp:     "bu yardımı gösterir",
 		ErrorPrefix:     "Hata: %s",
 		YesNo:           "[e/H]",

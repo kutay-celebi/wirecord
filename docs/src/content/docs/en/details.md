@@ -9,14 +9,15 @@ You don't need to read this page to use wirecord.
 
 You can also do everything in a terminal. Open a normal terminal in the folder that contains `wirecord.exe` before setup, and in `C:\Program Files\wirecord` after it.
 
-| Command             | What it does                             |
-| ------------------- | ---------------------------------------- |
-| `.\wirecord setup`  | Installs and starts the tunnel           |
-| `.\wirecord up`     | Starts the tunnel                        |
-| `.\wirecord down`   | Stops the tunnel                         |
-| `.\wirecord status` | Shows the state of the tunnel            |
-| `.\wirecord doctor` | Finds problems and shows how to fix them |
-| `.\wirecord remove` | Removes wirecord                         |
+| Command              | What it does                             |
+| -------------------- | ---------------------------------------- |
+| `.\wirecord setup`   | Installs and starts the tunnel           |
+| `.\wirecord up`      | Starts the tunnel                        |
+| `.\wirecord down`    | Stops the tunnel                         |
+| `.\wirecord status`  | Shows the state of the tunnel            |
+| `.\wirecord doctor`  | Finds problems and shows how to fix them |
+| `.\wirecord remove`  | Removes wirecord                         |
+| `.\wirecord version` | Shows the version of wirecord            |
 
 If **Open at startup** is on, a tunnel stopped with `down` starts again after a restart. Otherwise it stays off until you start it.
 

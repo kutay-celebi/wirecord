@@ -9,14 +9,15 @@ wirecord'u kullanmak için bu sayfayı okuman gerekmez.
 
 Her şeyi terminalden de yapabilirsin. Kurulumdan önce `wirecord.exe` dosyasının olduğu klasörde, sonra `C:\Program Files\wirecord` klasöründe normal bir terminal aç.
 
-| Komut               | Ne yapar?                      |
-| ------------------- | ------------------------------ |
-| `.\wirecord setup`  | Tüneli kurar ve başlatır       |
-| `.\wirecord up`     | Tüneli başlatır                |
-| `.\wirecord down`   | Tüneli durdurur                |
-| `.\wirecord status` | Tünelin durumunu gösterir      |
-| `.\wirecord doctor` | Sorunu bulur ve çözümünü yazar |
-| `.\wirecord remove` | wirecord'u kaldırır            |
+| Komut                | Ne yapar?                      |
+| -------------------- | ------------------------------ |
+| `.\wirecord setup`   | Tüneli kurar ve başlatır       |
+| `.\wirecord up`      | Tüneli başlatır                |
+| `.\wirecord down`    | Tüneli durdurur                |
+| `.\wirecord status`  | Tünelin durumunu gösterir      |
+| `.\wirecord doctor`  | Sorunu bulur ve çözümünü yazar |
+| `.\wirecord remove`  | wirecord'u kaldırır            |
+| `.\wirecord version` | wirecord'un sürümünü gösterir  |
 
 `down` ile durdurulan tünel, **Başlangıçta aç** işaretliyse bilgisayar yeniden başladığında açılır. İşaretli değilse sen açana kadar kapalı kalır.
 

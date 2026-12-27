@@ -1,0 +1,12 @@
+# Değişiklikler
+
+wirecord'un her sürümünde kullanıcıyı etkileyen değişiklikler. Sürüm numaraları [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
+
+## [Unreleased]
+
+- Yalnızca Discord'u Cloudflare WARP üzerinden bağlayan tünel. Tarayıcı, oyun ve diğer programlar normal bağlantını kullanmaya devam eder, yalnızca DNS sorguları tünelden geçer.
+- `wirecord.exe` dosyasına çift tıklayarak kurulum ve saatin yanında tünelin durumunu gösteren ikon.
+- Kurulumdan sonra yönetici izni istemeden açma ve kapatma, bilgisayarla birlikte başlama seçeneği.
+- WARP'a ulaşılamayan ağlarda tüneli duraklatıp sonra yeniden deneyen otomatik koruma.
+- Windows'un yüklü uygulamalar listesinden kaldırma.
+- Terminal komutları: `setup`, `up`, `down`, `status`, `doctor`, `remove` ve `version`.

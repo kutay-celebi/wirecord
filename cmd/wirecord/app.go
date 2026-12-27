@@ -61,6 +61,7 @@ func defaultCommands() []command {
 		{"status", i18n.CommandStatus, status},
 		{"doctor", i18n.CommandDoctor, doctor},
 		{"remove", i18n.CommandRemove, remove},
+		{"version", i18n.CommandVersion, printVersion},
 		{probe.Command, "", probeTunnel},
 		{schedule.Command, "", guard(false)},
 		{schedule.NetworkCommand, "", guard(true)},

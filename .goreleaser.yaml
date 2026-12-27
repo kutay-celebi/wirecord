@@ -1,0 +1,27 @@
+version: 2
+project_name: wirecord
+
+builds:
+  - main: ./cmd/wirecord
+    binary: wirecord
+    env:
+      - CGO_ENABLED=0
+    goos: [windows]
+    goarch: [amd64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - formats: [binary]
+    name_template: wirecord
+
+checksum:
+  name_template: checksums.txt
+
+release:
+  # CI cannot try the tunnel on a real Windows, so a person publishes the draft.
+  draft: true
+  replace_existing_draft: true
+  prerelease: auto
