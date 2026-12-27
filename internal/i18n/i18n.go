@@ -2,6 +2,7 @@ package i18n
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -11,6 +12,9 @@ const (
 	English Lang = "en"
 	Turkish Lang = "tr"
 )
+
+// Languages are all languages that have texts.
+var Languages = []Lang{English, Turkish}
 
 type Key string
 
@@ -26,6 +30,7 @@ const (
 	CommandRemove   Key = "command.remove"
 	CommandHelp     Key = "command.help"
 	ErrorPrefix     Key = "error.prefix"
+	YesNo           Key = "question.answers"
 	UnknownCommand  Key = "error.unknown_command"
 	ExtraArguments  Key = "error.extra_arguments"
 	TermsQuestion   Key = "terms.question"
@@ -61,6 +66,7 @@ const (
 	AdminDeclined Key = "error.admin_declined"
 	NotInstalled  Key = "error.not_installed"
 	Locked        Key = "error.locked"
+	TaskSilent    Key = "error.task_silent"
 
 	DNSNotice           Key = "setup.dns"
 	TargetQuestion      Key = "setup.target"
@@ -74,11 +80,13 @@ const (
 	StepConnect         Key = "setup.step_connect"
 	SetupStopped        Key = "error.setup_stopped"
 	Connected           Key = "tunnel.connected"
+	ConnectedManual     Key = "tunnel.connected_manual"
 	AlreadyConnected    Key = "tunnel.already_connected"
 	DiscordWrongAddress Key = "error.discord_dns"
 	DiscordUnreachable  Key = "error.discord_unreachable"
 	CheckFailed         Key = "error.check"
 	TunnelStopped       Key = "tunnel.stopped"
+	TunnelStoppedManual Key = "tunnel.stopped_manual"
 
 	StatusConnected    Key = "status.connected"
 	StatusNoConnection Key = "status.no_connection"
@@ -128,6 +136,23 @@ const (
 	UninstallFailed    Key = "error.uninstall"
 	RemoveOtherService Key = "remove.other_service"
 	RemoveDone         Key = "remove.done"
+
+	TrayConnected    Key = "tray.connected"
+	TrayNoConnection Key = "tray.no_connection"
+	TrayPaused       Key = "tray.paused"
+	TrayOff          Key = "tray.off"
+	TrayChecking     Key = "tray.checking"
+	TrayConnecting   Key = "tray.connecting"
+	TrayClosing      Key = "tray.closing"
+	TraySaving       Key = "tray.saving"
+	TrayReconnect    Key = "tray.reconnect"
+	TrayAutostart    Key = "tray.autostart"
+	TrayClose        Key = "tray.close"
+	TrayStillOpen    Key = "error.tray_open"
+	SetupQuestion    Key = "window.setup"
+	SetupFinished    Key = "window.setup_done"
+	SetupRetry       Key = "window.setup_retry"
+	UpdateQuestion   Key = "window.update"
 )
 
 var messages = map[Lang]map[Key]string{
@@ -137,15 +162,16 @@ var messages = map[Lang]map[Key]string{
 		HelpCommands:    "Commands:",
 		CommandSetup:    "install and start the tunnel",
 		CommandUp:       "start the tunnel",
-		CommandDown:     "stop the tunnel until the next restart",
+		CommandDown:     "stop the tunnel",
 		CommandStatus:   "show whether the tunnel is working",
 		CommandDoctor:   "find problems and show how to fix them",
 		CommandRemove:   "undo what wirecord installed",
 		CommandHelp:     "show this help",
 		ErrorPrefix:     "Error: %s",
+		YesNo:           "[y/N]",
 		UnknownCommand:  "There is no command named %q. Choose one of the commands below.",
 		ExtraArguments:  "%q takes no arguments. Run: wirecord %[1]s",
-		TermsQuestion:   "wirecord will open a free Cloudflare WARP account for this computer.\nCloudflare's terms: %s\nDo you accept these terms? [y/N] ",
+		TermsQuestion:   "wirecord will open a free Cloudflare WARP account for this computer.\nCloudflare's terms: %s\nDo you accept these terms?",
 		TermsDeclined:   "No WARP account was opened because Cloudflare's terms were not accepted. Run the command again to accept them.",
 		WarpRejected:    "Cloudflare rejected the WARP request (code %d). Wait a while, then run the command again.",
 		WarpUnexpected:  "Cloudflare sent an answer wirecord does not understand. Wait a while, then run the command again. If it keeps happening, look for a newer version of wirecord.",
@@ -153,16 +179,16 @@ var messages = map[Lang]map[Key]string{
 		FolderUntrusted: "wirecord did not use the folder %s because someone other than an administrator may have changed it. Check what is in it, delete it, then run the command again.",
 		ProfileComma:    "The user folder %s has a comma in its name, and WireSock cannot tunnel such a folder. Use a Windows account whose folder has no comma.",
 
-		WiresockQuestion:      "wirecord needs the WireSock client and will install it with winget.\nWireSock is free only for personal, educational and non-profit use.\nLicense: %s\nDo you accept the license and want to install WireSock? [y/N] ",
+		WiresockQuestion:      "wirecord needs the WireSock client and will install it with winget.\nWireSock is free only for personal, educational and non-profit use.\nLicense: %s\nDo you accept the license and want to install WireSock?",
 		WiresockDeclined:      "WireSock was not installed because its license was not accepted. wirecord cannot work without it. Run the command again to accept it.",
 		WingetMissing:         "winget is not available on this computer, so WireSock could not be installed. Download the WireSock Secure Connect SDK from %s and install it, then run wirecord setup again.",
 		WiresockInstallFailed: "WireSock could not be installed (winget code 0x%X). Check your internet connection and run the command again, or install the WireSock Secure Connect SDK yourself from %s.",
-		ServiceQuestion:       "Another program already uses the WireSock service with this configuration:\n%s\nIf you continue, that program's tunnel stops working. Replace it? [y/N] ",
+		ServiceQuestion:       "Another program already uses the WireSock service with this configuration:\n%s\nIf you continue, that program's tunnel stops working. Replace it?",
 		ServiceKept:           "The WireSock service of the other program was left as it is, so wirecord could not be set up. Remove that program or run the command again and choose to replace it.",
 		ServiceBusy:           "Another WireSock client is running and holds the connection. Close it, then run the command again.",
 		ServiceStartFailed:    "The WireSock service did not start. If the WireSock app is connected, disconnect it, then run the command again. Details: %s",
-		AppConnectedQuestion:  "The WireSock app is connected, and only one tunnel can work at a time.\nDisconnect the app? [y/N] ",
-		AppUnknownQuestion:    "The WireSock app may be connected, and only one tunnel can work at a time.\nDisconnect the app if it is connected? [y/N] ",
+		AppConnectedQuestion:  "The WireSock app is connected, and only one tunnel can work at a time.\nDisconnect the app?",
+		AppUnknownQuestion:    "The WireSock app may be connected, and only one tunnel can work at a time.\nDisconnect the app if it is connected?",
 		AppAutoConnect:        "The WireSock app was disconnected. Turn off automatic connection in its settings, otherwise wirecord may not start after the next restart.",
 		AppKept:               "The WireSock app was left connected, so wirecord's tunnel was not started. Disconnect the app, or run the command again and choose to disconnect it.",
 		AppStillConnected:     "The WireSock app did not disconnect. Open the app and disconnect it, then run the command again.",
@@ -178,9 +204,10 @@ var messages = map[Lang]map[Key]string{
 		AdminDeclined: "Administrator rights were not given, so nothing was changed. Run the command again and choose Yes in the Windows window.",
 		NotInstalled:  "wirecord is not set up, or its setup is incomplete. Run wirecord setup.",
 		Locked:        "Another wirecord command is still running. Wait until it finishes, then run the command again.",
+		TaskSilent:    "Windows started the task, but it did not answer in time. Run wirecord status to see the tunnel, or wirecord setup to repair the installation.",
 
 		DNSNotice:           "While the tunnel is on, the unencrypted DNS queries of all programs go through Cloudflare WARP. Names of local devices such as a modem, printer or NAS may stop working. You can still reach them by their IP address.",
-		TargetQuestion:      "This terminal does not run as the user who is signed in. wirecord will tunnel the Discord of this user: %s\nContinue? [y/N] ",
+		TargetQuestion:      "wirecord was not started by the user who is signed in. wirecord will tunnel the Discord of this user: %s\nContinue?",
 		TargetDeclined:      "Nothing was changed. Run wirecord setup in a terminal of the user whose Discord should be tunneled.",
 		DiscordMissing:      "The Discord app was not found for this user. Setup continues, and Discord is tunneled once you install it.",
 		SetupStep:           "[%d/%d] %s",
@@ -191,11 +218,13 @@ var messages = map[Lang]map[Key]string{
 		StepConnect:         "Connecting",
 		SetupStopped:        "Setup stopped at this step: %s. %s",
 		Connected:           "Discord now goes through Cloudflare WARP. The tunnel also starts with the computer.",
+		ConnectedManual:     "Discord now goes through Cloudflare WARP. The tunnel does not start with the computer.",
 		AlreadyConnected:    "The tunnel is already on and working.",
 		DiscordWrongAddress: "The tunnel is connected, but this computer still gets a wrong address for Discord. Run wirecord up to clear the DNS cache. If that does not help, remove discord.com from the hosts file or from any program that filters DNS.",
 		DiscordUnreachable:  "The tunnel is connected, but Discord does not answer. Check https://discordstatus.com, then run wirecord doctor after a few minutes.",
 		CheckFailed:         "The connection could not be checked. Run wirecord setup to repair the installation. Details: %s",
 		TunnelStopped:       "The tunnel is off. It starts again with the computer. To start it now, run wirecord up.",
+		TunnelStoppedManual: "The tunnel is off. It stays off until you open wirecord or run wirecord up.",
 
 		StatusConnected:    "Connected: Discord goes through Cloudflare WARP.",
 		StatusNoConnection: "Not connected: the tunnel service is running, but WARP does not answer. Run wirecord doctor to find the cause.",
@@ -238,13 +267,30 @@ var messages = map[Lang]map[Key]string{
 		DoctorNeedsService: "the tunnel service is not running",
 		DoctorNeedsWarp:    "there is no WARP connection",
 
-		RemoveQuestion:     "This stops the tunnel and deletes wirecord's service, files and the WARP account on this computer. Discord and the WireSock app stay as they are.\nContinue? [y/N] ",
+		RemoveQuestion:     "This stops the tunnel and deletes wirecord's service, files and the WARP account on this computer. Discord and the WireSock app stay as they are.\nContinue?",
 		RemoveDeclined:     "Nothing was removed.",
 		RemoveNothing:      "wirecord is not set up on this computer, so there is nothing to remove.",
-		UninstallQuestion:  "wirecord installed the WireSock client. Remove it too? The WireSock app stays. [y/N] ",
+		UninstallQuestion:  "wirecord installed the WireSock client. Remove it too? The WireSock app stays.",
 		UninstallFailed:    "WireSock could not be removed (winget code 0x%X). Remove the WireSock Secure Connect SDK in the Windows settings, then run wirecord remove again.",
 		RemoveOtherService: "The WireSock service was left in place because it now belongs to another program: %s",
 		RemoveDone:         "wirecord was removed. The WARP account was deleted from this computer, but Cloudflare keeps the record of this device. You can delete the downloaded wirecord.exe yourself.",
+
+		TrayConnected:    "Connected",
+		TrayNoConnection: "No connection",
+		TrayPaused:       "Paused: WARP cannot be reached, wirecord tries again by itself",
+		TrayOff:          "Off",
+		TrayChecking:     "Checking the connection",
+		TrayConnecting:   "Connecting",
+		TrayClosing:      "Closing",
+		TraySaving:       "Saving",
+		TrayReconnect:    "Reconnect",
+		TrayAutostart:    "Open at startup",
+		TrayClose:        "Close",
+		TrayStillOpen:    "wirecord's icon could not be closed. Choose Close in its menu, also in the Windows sessions of other users, then try again.",
+		SetupQuestion:    "Set up wirecord on this computer?",
+		SetupFinished:    "wirecord is ready\nDiscord now goes through Cloudflare WARP. You can close wirecord from its icon next to the clock and open it again from the Start menu.\n\nDeleting the downloaded file does not remove wirecord. To remove it, open the installed apps in the Windows settings.",
+		SetupRetry:       "To try again, open wirecord again. Finished steps are not repeated.",
+		UpdateQuestion:   "Replace the installed wirecord?\nThis file is different from the wirecord on this computer. Your WARP account and settings stay.",
 	},
 	Turkish: {
 		HelpIntro:       "wirecord yalnızca Discord'u Cloudflare WARP üzerinden bağlar.",
@@ -252,15 +298,16 @@ var messages = map[Lang]map[Key]string{
 		HelpCommands:    "Komutlar:",
 		CommandSetup:    "tüneli kurar ve başlatır",
 		CommandUp:       "tüneli başlatır",
-		CommandDown:     "tüneli bir sonraki açılışa kadar durdurur",
+		CommandDown:     "tüneli durdurur",
 		CommandStatus:   "tünelin çalışıp çalışmadığını gösterir",
 		CommandDoctor:   "sorunları bulur ve çözümünü gösterir",
 		CommandRemove:   "wirecord'un kurduklarını geri alır",
 		CommandHelp:     "bu yardımı gösterir",
 		ErrorPrefix:     "Hata: %s",
+		YesNo:           "[e/H]",
 		UnknownCommand:  "%q adında bir komut yok. Aşağıdaki komutlardan birini seçin.",
 		ExtraArguments:  "%q ek bilgi almaz. Şunu çalıştırın: wirecord %[1]s",
-		TermsQuestion:   "wirecord bu bilgisayar için ücretsiz bir Cloudflare WARP hesabı açacak.\nCloudflare'ın şartları: %s\nBu şartları kabul ediyor musunuz? [e/H] ",
+		TermsQuestion:   "wirecord bu bilgisayar için ücretsiz bir Cloudflare WARP hesabı açacak.\nCloudflare'ın şartları: %s\nBu şartları kabul ediyor musunuz?",
 		TermsDeclined:   "Cloudflare'ın şartları kabul edilmediği için WARP hesabı açılmadı. Kabul etmek için komutu tekrar çalıştırın.",
 		WarpRejected:    "Cloudflare, WARP isteğini reddetti (kod %d). Bir süre bekleyip komutu tekrar çalıştırın.",
 		WarpUnexpected:  "Cloudflare, wirecord'un anlamadığı bir yanıt gönderdi. Bir süre bekleyip komutu tekrar çalıştırın. Sorun sürerse wirecord'un yeni bir sürümü olup olmadığına bakın.",
@@ -268,16 +315,16 @@ var messages = map[Lang]map[Key]string{
 		FolderUntrusted: "%s klasörünü yönetici olmayan biri değiştirmiş olabilir, bu yüzden wirecord onu kullanmadı. İçindekilere bakıp klasörü silin ve komutu tekrar çalıştırın.",
 		ProfileComma:    "%s kullanıcı klasörünün adında virgül var ve WireSock böyle bir klasörü tünelleyemiyor. Klasör adında virgül olmayan bir Windows hesabı kullanın.",
 
-		WiresockQuestion:      "wirecord, WireSock istemcisine ihtiyaç duyuyor ve onu winget ile kuracak.\nWireSock yalnızca kişisel, eğitim ve kâr amacı gütmeyen kullanım için ücretsizdir.\nLisans: %s\nLisansı kabul edip WireSock'u kurmak istiyor musunuz? [e/H] ",
+		WiresockQuestion:      "wirecord, WireSock istemcisine ihtiyaç duyuyor ve onu winget ile kuracak.\nWireSock yalnızca kişisel, eğitim ve kâr amacı gütmeyen kullanım için ücretsizdir.\nLisans: %s\nLisansı kabul edip WireSock'u kurmak istiyor musunuz?",
 		WiresockDeclined:      "Lisansı kabul edilmediği için WireSock kurulmadı. wirecord onsuz çalışamaz. Kabul etmek için komutu tekrar çalıştırın.",
 		WingetMissing:         "Bu bilgisayarda winget olmadığı için WireSock kurulamadı. %s adresinden WireSock Secure Connect SDK'yı indirip kurun, ardından wirecord setup komutunu tekrar çalıştırın.",
 		WiresockInstallFailed: "WireSock kurulamadı (winget kodu 0x%X). İnternet bağlantınızı kontrol edip komutu tekrar çalıştırın ya da WireSock Secure Connect SDK'yı %s adresinden kendiniz kurun.",
-		ServiceQuestion:       "Başka bir program WireSock servisini şu ayarla kullanıyor:\n%s\nDevam ederseniz o programın tüneli çalışmaz. Servis değiştirilsin mi? [e/H] ",
+		ServiceQuestion:       "Başka bir program WireSock servisini şu ayarla kullanıyor:\n%s\nDevam ederseniz o programın tüneli çalışmaz. Servis değiştirilsin mi?",
 		ServiceKept:           "Diğer programın WireSock servisi olduğu gibi bırakıldı, bu yüzden wirecord kurulamadı. O programı kaldırın ya da komutu tekrar çalıştırıp servisi değiştirmeyi seçin.",
 		ServiceBusy:           "Başka bir WireSock istemcisi çalışıyor ve bağlantıyı tutuyor. Onu kapatıp komutu tekrar çalıştırın.",
 		ServiceStartFailed:    "WireSock servisi başlamadı. WireSock uygulaması bağlıysa bağlantısını kesip komutu tekrar çalıştırın. Ayrıntı: %s",
-		AppConnectedQuestion:  "WireSock uygulaması bağlı ve aynı anda yalnızca bir tünel çalışabilir.\nUygulamanın bağlantısı kesilsin mi? [e/H] ",
-		AppUnknownQuestion:    "WireSock uygulaması bağlı olabilir ve aynı anda yalnızca bir tünel çalışabilir.\nBağlıysa uygulamanın bağlantısı kesilsin mi? [e/H] ",
+		AppConnectedQuestion:  "WireSock uygulaması bağlı ve aynı anda yalnızca bir tünel çalışabilir.\nUygulamanın bağlantısı kesilsin mi?",
+		AppUnknownQuestion:    "WireSock uygulaması bağlı olabilir ve aynı anda yalnızca bir tünel çalışabilir.\nBağlıysa uygulamanın bağlantısı kesilsin mi?",
 		AppAutoConnect:        "WireSock uygulamasının bağlantısı kesildi. Uygulamanın ayarlarından otomatik bağlanmayı kapatın, yoksa wirecord bir sonraki açılışta başlamayabilir.",
 		AppKept:               "WireSock uygulaması bağlı bırakıldı, bu yüzden wirecord'un tüneli başlatılmadı. Uygulamanın bağlantısını kesin ya da komutu tekrar çalıştırıp kesmeyi seçin.",
 		AppStillConnected:     "WireSock uygulamasının bağlantısı kesilemedi. Uygulamayı açıp bağlantıyı kesin, ardından komutu tekrar çalıştırın.",
@@ -293,9 +340,10 @@ var messages = map[Lang]map[Key]string{
 		AdminDeclined: "Yönetici izni verilmediği için hiçbir şey değiştirilmedi. Komutu tekrar çalıştırıp Windows'un açtığı pencerede Evet'i seçin.",
 		NotInstalled:  "wirecord kurulu değil ya da kurulumu eksik. wirecord setup komutunu çalıştırın.",
 		Locked:        "Başka bir wirecord komutu hâlâ çalışıyor. Bitmesini bekleyip komutu tekrar çalıştırın.",
+		TaskSilent:    "Windows görevi başlattı, ama görev zamanında yanıt vermedi. Tünelin durumunu görmek için wirecord status, kurulumu onarmak için wirecord setup komutunu çalıştırın.",
 
 		DNSNotice:           "Tünel açıkken tüm programların şifrelenmemiş DNS sorguları Cloudflare WARP üzerinden geçer. Modem, yazıcı veya NAS gibi yerel cihazların adları çalışmayabilir. Bu cihazlara IP adresleriyle ulaşabilirsiniz.",
-		TargetQuestion:      "Bu terminal, oturumu açık olan kullanıcıyla çalışmıyor. wirecord şu kullanıcının Discord'unu tünelleyecek: %s\nDevam edilsin mi? [e/H] ",
+		TargetQuestion:      "wirecord'u başlatan, oturumu açık olan kullanıcı değil. wirecord şu kullanıcının Discord'unu tünelleyecek: %s\nDevam edilsin mi?",
 		TargetDeclined:      "Hiçbir şey değiştirilmedi. wirecord setup komutunu, Discord'u tünellenecek kullanıcının terminalinde çalıştırın.",
 		DiscordMissing:      "Bu kullanıcıda Discord uygulaması bulunamadı. Kurulum devam ediyor, Discord'u kurduğunuzda tünellenecek.",
 		SetupStep:           "[%d/%d] %s",
@@ -306,11 +354,13 @@ var messages = map[Lang]map[Key]string{
 		StepConnect:         "Bağlantı kuruluyor",
 		SetupStopped:        "Kurulum şu adımda durdu: %s. %s",
 		Connected:           "Discord artık Cloudflare WARP üzerinden bağlanıyor. Tünel bilgisayarla birlikte de başlar.",
+		ConnectedManual:     "Discord artık Cloudflare WARP üzerinden bağlanıyor. Tünel bilgisayarla birlikte başlamaz.",
 		AlreadyConnected:    "Tünel zaten açık ve çalışıyor.",
 		DiscordWrongAddress: "Tünel bağlı, ama bu bilgisayar Discord için hâlâ yanlış adres alıyor. DNS önbelleğini temizlemek için wirecord up komutunu çalıştırın. Düzelmezse hosts dosyasından veya DNS filtreleyen programlardan discord.com kaydını kaldırın.",
 		DiscordUnreachable:  "Tünel bağlı, ama Discord yanıt vermiyor. https://discordstatus.com adresine bakın, birkaç dakika sonra wirecord doctor komutunu çalıştırın.",
 		CheckFailed:         "Bağlantı kontrol edilemedi. Kurulumu onarmak için wirecord setup komutunu çalıştırın. Ayrıntı: %s",
 		TunnelStopped:       "Tünel kapalı. Bilgisayar yeniden açıldığında tekrar başlar. Şimdi başlatmak için wirecord up komutunu çalıştırın.",
+		TunnelStoppedManual: "Tünel kapalı. wirecord'u açana ya da wirecord up komutunu çalıştırana kadar kapalı kalır.",
 
 		StatusConnected:    "Bağlı: Discord, Cloudflare WARP üzerinden bağlanıyor.",
 		StatusNoConnection: "Bağlantı yok: tünel servisi çalışıyor, ama WARP yanıt vermiyor. Nedeni bulmak için wirecord doctor komutunu çalıştırın.",
@@ -353,13 +403,30 @@ var messages = map[Lang]map[Key]string{
 		DoctorNeedsService: "tünel servisi çalışmıyor",
 		DoctorNeedsWarp:    "WARP bağlantısı yok",
 
-		RemoveQuestion:     "Bu işlem tüneli durdurur, wirecord'un servisini, dosyalarını ve bu bilgisayardaki WARP hesabını siler. Discord ve WireSock uygulaması olduğu gibi kalır.\nDevam edilsin mi? [e/H] ",
+		RemoveQuestion:     "Bu işlem tüneli durdurur, wirecord'un servisini, dosyalarını ve bu bilgisayardaki WARP hesabını siler. Discord ve WireSock uygulaması olduğu gibi kalır.\nDevam edilsin mi?",
 		RemoveDeclined:     "Hiçbir şey kaldırılmadı.",
 		RemoveNothing:      "wirecord bu bilgisayarda kurulu değil, kaldırılacak bir şey yok.",
-		UninstallQuestion:  "WireSock istemcisini wirecord kurmuştu. O da kaldırılsın mı? WireSock uygulaması kalır. [e/H] ",
+		UninstallQuestion:  "WireSock istemcisini wirecord kurmuştu. O da kaldırılsın mı? WireSock uygulaması kalır.",
 		UninstallFailed:    "WireSock kaldırılamadı (winget kodu 0x%X). WireSock Secure Connect SDK'yı Windows ayarlarından kaldırın, ardından wirecord remove komutunu tekrar çalıştırın.",
 		RemoveOtherService: "WireSock servisi artık başka bir programa ait olduğu için bırakıldı: %s",
 		RemoveDone:         "wirecord kaldırıldı. WARP hesabı bu bilgisayardan silindi, ama Cloudflare bu cihazın kaydını tutmaya devam eder. İndirdiğiniz wirecord.exe dosyasını kendiniz silebilirsiniz.",
+
+		TrayConnected:    "Bağlı",
+		TrayNoConnection: "Bağlantı yok",
+		TrayPaused:       "Duraklatıldı: WARP'a ulaşılamıyor, kendiliğinden yeniden denenecek",
+		TrayOff:          "Kapalı",
+		TrayChecking:     "Bağlantı kontrol ediliyor",
+		TrayConnecting:   "Bağlanıyor",
+		TrayClosing:      "Kapatılıyor",
+		TraySaving:       "Kaydediliyor",
+		TrayReconnect:    "Yeniden bağlan",
+		TrayAutostart:    "Başlangıçta aç",
+		TrayClose:        "Kapat",
+		TrayStillOpen:    "wirecord'un ikonu kapatılamadı. İkonun menüsünden Kapat'ı seçin, başka kullanıcıların açık Windows oturumlarına da bakın, sonra yeniden deneyin.",
+		SetupQuestion:    "wirecord bu bilgisayara kurulsun mu?",
+		SetupFinished:    "wirecord hazır\nDiscord artık Cloudflare WARP üzerinden bağlanıyor. wirecord'u saatin yanındaki ikonundan kapatabilir, Başlat menüsünden yeniden açabilirsiniz.\n\nİndirdiğiniz dosyayı silmek wirecord'u kaldırmaz. Kaldırmak için Windows ayarlarındaki yüklü uygulamalar listesini açın.",
+		SetupRetry:       "Yeniden denemek için wirecord'u tekrar açın. Tamamlanan adımlar tekrarlanmaz.",
+		UpdateQuestion:   "Kurulu wirecord değiştirilsin mi?\nBu dosya, bilgisayardaki wirecord'dan farklı. WARP hesabınız ve ayarlarınız korunur.",
 	},
 }
 
@@ -372,6 +439,7 @@ func Match(name string) Lang {
 	return English
 }
 
+// Text fills in args. An argument that is itself a Key is translated too.
 func (l Lang) Text(key Key, args ...any) string {
 	text, ok := messages[l][key]
 	if !ok {
@@ -379,6 +447,12 @@ func (l Lang) Text(key Key, args ...any) string {
 	}
 	if len(args) == 0 {
 		return text
+	}
+	args = slices.Clone(args)
+	for i, arg := range args {
+		if name, ok := arg.(Key); ok {
+			args[i] = l.Text(name)
+		}
 	}
 	return fmt.Sprintf(text, args...)
 }

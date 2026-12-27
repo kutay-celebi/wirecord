@@ -117,7 +117,7 @@ func TestConnect(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				var out bytes.Buffer
-				a := app{lang: i18n.English, out: &out}
+				a := newApp(i18n.English, input(""), &out, &out, nil)
 				f := test.tunnel
 				f.saved = test.saved
 				f.stale = cmp.Or(f.stale, 1)
@@ -161,9 +161,8 @@ func TestConnect(t *testing.T) {
 
 func TestConnectErrorListsTheSettings(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.English, i18n.Turkish} {
-		a := app{lang: lang}
-		message := a.explain(&connectError{tried: profile.Steps})
-		for _, want := range []string{a.maskingName(profile.Plain), a.maskingName(profile.Junk), a.maskingName(profile.QUIC), "wirecord doctor"} {
+		message := explain(lang, &connectError{tried: profile.Steps})
+		for _, want := range []string{lang.Text(maskingName(profile.Plain)), lang.Text(maskingName(profile.Junk)), lang.Text(maskingName(profile.QUIC)), "wirecord doctor"} {
 			if !strings.Contains(message, want) {
 				t.Errorf("%s: %q does not mention %q", lang, message, want)
 			}

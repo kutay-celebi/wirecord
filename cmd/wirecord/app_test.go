@@ -11,7 +11,8 @@ import (
 
 func runApp(lang i18n.Lang, commands []command, args ...string) (code int, out, errOut string) {
 	var stdout, stderr bytes.Buffer
-	a := app{lang: lang, out: &stdout, errOut: &stderr, commands: commands}
+	a := newApp(lang, input(""), &stdout, &stderr, nil)
+	a.commands = commands
 	return a.run(args), stdout.String(), stderr.String()
 }
 

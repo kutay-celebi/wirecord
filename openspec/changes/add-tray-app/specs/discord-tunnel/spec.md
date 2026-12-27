@@ -11,7 +11,11 @@
 
 #### Scenario: Başlangıçta açma kapalıdır
 - **WHEN** seçenek kapalıyken bilgisayar yeniden başlatılır
-- **THEN** tünel, kullanıcı wirecord'u açana veya `wirecord up` çalıştırana kadar kapalı kalır
+- **THEN** kullanıcı oturum açtıktan sonra tünel, kullanıcı wirecord'u açana veya `wirecord up` çalıştırana kadar kapalı kalır
+
+#### Scenario: Duraklatılmış tünel ve kapalı seçenek
+- **WHEN** seçenek kapalıdır, tünel WARP'a ulaşılamadığı için duraklatılmıştır ve bilgisayar yeniden başlatılır
+- **THEN** kullanıcı oturum açtıktan sonra duraklatma silinir ve otomatik koruma tüneli başlatmaz
 
 #### Scenario: Tünel servisi beklenmedik şekilde durur
 - **WHEN** tünel servisi hata nedeniyle kapanır

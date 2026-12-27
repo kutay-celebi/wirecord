@@ -40,8 +40,8 @@ Bu üç capability henüz `openspec/specs/` altında değil, `add-discord-warp-t
 
 ## Impact
 
-- **Ön koşul:** `add-discord-warp-tunnel` içindeki komutlar (7. grup) tamamlanmış olmalıdır.
-- **Kod:** `cmd/wirecord` komut akışları, `internal/store` ve `internal/wiresock` değişir. Tepsi, pencereler ve zamanlanmış görevler için yeni paketler eklenir.
+- **Ön koşul:** `add-discord-warp-tunnel` içindeki komutlar (7. grup) ve otomatik koruma (8. grup) tamamlanmış olmalıdır.
+- **Kod:** `cmd/wirecord` komut akışları, `internal/store`, `internal/schedule` ve `internal/wiresock` değişir. Tepsi ve pencereler için yeni paketler eklenir.
 - **Bağımlılıklar:** `fyne.io/systray` (Apache 2.0) ve derleme aracı olarak `go-winres` eklenir.
-- **Kullanıcının sistemi:** Beş zamanlanmış görev, bir Başlat menüsü kısayolu ve bir "Yüklü uygulamalar" kaydı eklenir. Tepsi açıkken oturumda bir wirecord süreci çalışır, ama tünel ona bağlı değildir.
+- **Kullanıcının sistemi:** Korumanın görevlerine ek olarak altı zamanlanmış görev, bir Başlat menüsü kısayolu ve bir "Yüklü uygulamalar" kaydı eklenir. Tepsi açıkken oturumda bir wirecord süreci çalışır, ama tünel ona bağlı değildir.
 - **Güvenlik:** Kurulum yapan kullanıcının hesabında çalışan başka programlar da tüneli izin istemeden açıp kapatabilir. Ayar dosyasına ve gizli anahtara erişemezler. Kullanıcı bunu 2026-12-27'de kabul etti.

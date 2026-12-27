@@ -5,12 +5,18 @@ import (
 	"errors"
 	"io"
 	"os"
+	"os/exec"
+	"syscall"
 
+	"golang.org/x/sys/windows"
+
+	"wirecord/internal/desktop"
 	"wirecord/internal/discord"
 	"wirecord/internal/elevate"
 	"wirecord/internal/probe"
 	"wirecord/internal/schedule"
 	"wirecord/internal/store"
+	"wirecord/internal/tray"
 	"wirecord/internal/wiresock"
 )
 
@@ -64,28 +70,53 @@ func (c windowsComputer) RemoveProgram() error {
 	return errors.Join(store.RemoveProgram(c.guard), store.RemoveProgram(c.program))
 }
 
+func (c windowsComputer) IsInstalledProgram() (bool, error) { return store.IsThisProgram(c.program) }
+func (c windowsComputer) InstallEntries() error             { return desktop.Install(c.program) }
+func (windowsComputer) RemoveEntries() error                { return desktop.Remove() }
+
+func (windowsComputer) CloseTray() (bool, error) { return tray.CloseRunning() }
+
+// OpenTray never gives the tray app administrator rights.
+func (c windowsComputer) OpenTray() error {
+	if elevate.Active() {
+		return schedule.Start(schedule.Tray)
+	}
+	command := exec.Command(c.program, schedule.Tray)
+	command.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.DETACHED_PROCESS}
+	if err := command.Start(); err != nil {
+		return err
+	}
+	return command.Process.Release()
+}
+
 func (c windowsComputer) HasFiles() bool {
 	for _, path := range []string{c.Root, c.program} {
 		if _, err := os.Lstat(path); err == nil {
 			return true
 		}
 	}
-	return false
+	return desktop.Installed()
 }
 
 func (windowsComputer) Service() (wiresock.ServiceInfo, error) { return wiresock.Inspect() }
 
-func (c windowsComputer) InstallService(client wiresock.Client) error {
-	return wiresock.InstallService(client, c.ConfigPath())
+func (c windowsComputer) InstallService(client wiresock.Client, automatic bool) error {
+	return wiresock.InstallService(client, c.ConfigPath(), automatic)
 }
+
+func (windowsComputer) SetAutomaticStart(on bool) error { return wiresock.SetAutomaticStart(on) }
 
 func (windowsComputer) StartService() error  { return wiresock.StartService() }
 func (windowsComputer) StopService() error   { return wiresock.StopService() }
 func (windowsComputer) RemoveService() error { return wiresock.RemoveService() }
 
-func (c windowsComputer) InstallGuard() error { return schedule.Install(c.guard, c.PrivateDir()) }
-func (windowsComputer) RemoveGuard() error    { return schedule.Remove() }
-func (windowsComputer) HasGuard() bool        { return schedule.Installed() }
+func (c windowsComputer) InstallTasks(userSID string) error {
+	return schedule.Install(c.guard, c.program, userSID, c.PrivateDir())
+}
+
+func (windowsComputer) RemoveTasks() error          { return schedule.Remove() }
+func (windowsComputer) HasGuard() bool              { return schedule.GuardInstalled() }
+func (windowsComputer) StartTask(name string) error { return schedule.Start(name) }
 
 func (windowsComputer) Online() bool { return probe.Online(context.Background()) }
 

@@ -60,6 +60,11 @@ func query(host string) ([]netip.Addr, error) {
 	return addresses, nil
 }
 
+// hideWindow keeps a console window from opening when wirecord has none itself.
+func hideWindow(command *exec.Cmd) {
+	command.SysProcAttr = &windows.SysProcAttr{HideWindow: true}
+}
+
 // FlushDNS empties the Windows DNS cache. A wrong answer from before the
 // tunnel would otherwise block Discord until it expires. It needs administrator
 // rights.
@@ -68,7 +73,9 @@ func FlushDNS() error {
 	if err != nil {
 		return err
 	}
-	if err := exec.Command(filepath.Join(system, "ipconfig.exe"), "/flushdns").Run(); err != nil {
+	command := exec.Command(filepath.Join(system, "ipconfig.exe"), "/flushdns")
+	hideWindow(command)
+	if err := command.Run(); err != nil {
 		return fmt.Errorf("clear the DNS cache: %w", err)
 	}
 	return nil

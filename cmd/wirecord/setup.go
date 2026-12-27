@@ -24,10 +24,14 @@ type stepError struct {
 func (e *stepError) Error() string { return string(e.name) + ": " + e.err.Error() }
 func (e *stepError) Unwrap() error { return e.err }
 
-// setup finds the user before it asks for administrator rights, because the
-// administrator can be somebody else.
 func setup(a *app) error {
 	a.print(i18n.DNSNotice)
+	return setupTunnel(a)
+}
+
+// setupTunnel finds the user before it asks for administrator rights, because the
+// administrator can be somebody else.
+func setupTunnel(a *app) error {
 	running, signedIn, err := a.computer.Users()
 	if err != nil {
 		return err
@@ -47,9 +51,20 @@ func setup(a *app) error {
 		return err
 	}
 	if len(discord.Installed(folders, a.computer.HasMatch)) == 0 {
-		a.print(i18n.DiscordMissing)
+		a.note(i18n.DiscordMissing)
 	}
-	return a.asAdministrator("setup", target.SID)
+	// Windows cannot replace the copy that the tray app runs from.
+	wasOpen, err := a.computer.CloseTray()
+	if err != nil {
+		return err
+	}
+	if err := a.asAdministrator("setup", target.SID); err != nil {
+		if wasOpen {
+			err = errors.Join(err, a.computer.OpenTray())
+		}
+		return err
+	}
+	return a.computer.OpenTray()
 }
 
 // setupPrivileged can run again at any time. Every step finds out by itself
@@ -84,7 +99,8 @@ func setupPrivileged(a *app, args []string) error {
 			if err := c.WriteState(state); err != nil {
 				return err
 			}
-			return c.InstallProgram()
+			// From here on wirecord can be opened and removed without this file.
+			return errors.Join(c.InstallProgram(), c.InstallEntries())
 		}},
 		{i18n.StepWiresock, func() (err error) {
 			installed := false
@@ -121,15 +137,15 @@ func setupPrivileged(a *app, args []string) error {
 			if err := c.WriteConfig(config); err != nil {
 				return err
 			}
-			if err := c.InstallService(client); err != nil {
+			if err := c.InstallService(client, !state.ManualStart); err != nil {
 				return err
 			}
-			return c.InstallGuard()
+			return c.InstallTasks(state.TargetSID)
 		}},
 		{i18n.StepConnect, func() error { return a.start(state) }},
 	}
 	for i, step := range steps {
-		a.print(i18n.SetupStep, i+1, len(steps), a.lang.Text(step.name))
+		a.print(i18n.SetupStep, i+1, len(steps), step.name)
 		if err := step.run(); err != nil {
 			return &stepError{step.name, err}
 		}

@@ -36,6 +36,10 @@ Menüdeki "Kapat" tüneli durdurmalı ve ardından ikonu kaldırmalıdır (SHALL
 - **WHEN** tünel açıkken kullanıcı "Kapat" seçeneğine tıklar
 - **THEN** tünel izin penceresi çıkmadan durur ve ikon kaybolur
 
+#### Scenario: Duraklatılmış tünel kapatılır
+- **WHEN** tünel duraklatılmışken kullanıcı "Kapat" seçeneğine tıklar
+- **THEN** ikon kaybolur ve otomatik koruma tüneli yeniden başlatmaz
+
 #### Scenario: Tünel durdurulamaz
 - **WHEN** "Kapat" seçildiğinde tünel durdurulamaz
 - **THEN** ikon kalır, nedeni gösterilir ve durum gerçek hâliyle görünür
@@ -49,7 +53,7 @@ Menüdeki "Kapat" tüneli durdurmalı ve ardından ikonu kaldırmalıdır (SHALL
 - **AND** wirecord yeniden açıldığında ikon doğru durumu gösterir
 
 ### Requirement: Durumun ikonda gösterilmesi
-İkon şu durumları ayırt etmelidir (SHALL): bağlı, bağlantı yok, kapalı, işlem sürüyor. Durum hem ikonun üzerine gelince hem de menüde yazıyla görünmelidir (SHALL). Yalnızca servisin çalışmasına bakarak "bağlı" dememelidir (MUST NOT).
+İkon şu durumları ayırt etmelidir (SHALL): bağlı, bağlantı yok, duraklatıldı, kapalı, işlem sürüyor. Durum hem ikonun üzerine gelince hem de menüde yazıyla görünmelidir (SHALL). Yalnızca servisin çalışmasına bakarak "bağlı" dememelidir (MUST NOT).
 
 #### Scenario: Tünel bağlıdır
 - **WHEN** tünel içinden WARP bağlantısı doğrulanmıştır
@@ -59,12 +63,16 @@ Menüdeki "Kapat" tüneli durdurmalı ve ardından ikonu kaldırmalıdır (SHALL
 - **WHEN** servis çalışırken WARP bağlantısı kesilir
 - **THEN** ikon en geç iki dakika içinde bağlantı olmadığını gösterir
 
+#### Scenario: Tünel duraklatılır
+- **WHEN** wirecord, WARP'a ulaşılamadığı için tüneli duraklatır
+- **THEN** ikon ve menü "Duraklatıldı" gösterir ve tünelin kendiliğinden yeniden deneneceğini söyler
+
 #### Scenario: Tünel terminalden kapatılır
 - **WHEN** ikon görünürken terminalde `wirecord down` çalışır
 - **THEN** ikon kalır ve en geç on saniye içinde "Kapalı" gösterir
 
 ### Requirement: Tepsiden yeniden bağlanma
-Tünel kapalıyken veya bağlantı yokken menüde "Yeniden bağlan" seçeneği bulunmalıdır (SHALL).
+Tünel kapalıyken, duraklatılmışken veya bağlantı yokken menüde "Yeniden bağlan" seçeneği bulunmalıdır (SHALL).
 
 #### Scenario: Yeniden bağlanma başarılı olur
 - **WHEN** kullanıcı "Yeniden bağlan" seçeneğine tıklar ve bağlantı doğrulanır
@@ -75,7 +83,7 @@ Tünel kapalıyken veya bağlantı yokken menüde "Yeniden bağlan" seçeneği b
 - **THEN** wirecord nedeni gösterir ve terminalde `wirecord doctor` çalıştırılmasını önerir
 
 ### Requirement: Başlangıçta açma seçeneği
-Menüdeki "Başlangıçta aç" seçeneği, bilgisayar açıldığında tünelin ve ikonun kendiliğinden başlayıp başlamayacağını belirlemelidir (SHALL). İlk kurulumdan sonra açık olmalıdır (SHALL).
+Menüdeki "Başlangıçta aç" seçeneği, bilgisayar açılıp kullanıcı oturum açtığında tünelin ve ikonun kendiliğinden başlayıp başlamayacağını belirlemelidir (SHALL). İlk kurulumdan sonra açık olmalıdır (SHALL).
 
 #### Scenario: İlk kurulum
 - **WHEN** wirecord ilk kez kurulur
@@ -89,6 +97,10 @@ Menüdeki "Başlangıçta aç" seçeneği, bilgisayar açıldığında tünelin 
 #### Scenario: Seçenek açıkken wirecord kapatılır
 - **WHEN** seçenek işaretliyken kullanıcı "Kapat" ile wirecord'u kapatır ve bilgisayarı yeniden başlatır
 - **THEN** tünel ve ikon yeniden başlar
+
+#### Scenario: Oturum kapatılıp açılır
+- **WHEN** seçenek kapalıyken kullanıcı tünel açıkken oturumu kapatıp yeniden açar
+- **THEN** ikon görünmez ve tünel durur
 
 #### Scenario: Kurulum tekrarlanır
 - **WHEN** seçenek kapalıyken `setup` yeniden çalışır

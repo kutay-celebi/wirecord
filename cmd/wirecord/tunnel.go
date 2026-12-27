@@ -31,10 +31,25 @@ func (a *app) ownService() (wiresock.ServiceInfo, error) {
 }
 
 func up(a *app) error {
-	if _, err := a.ownService(); err != nil {
+	service, err := a.ownService()
+	if err != nil {
+		return err
+	}
+	if err := a.makeRoom(service); err != nil {
 		return err
 	}
 	return a.asAdministrator("up")
+}
+
+// makeRoom asks about the WireSock app before up needs administrator rights,
+// because a scheduled task cannot ask. A working tunnel has nothing to ask.
+func (a *app) makeRoom(service wiresock.ServiceInfo) error {
+	if service.Running {
+		if result, err := a.computer.Check(); err == nil && result.Warp == probe.WarpOn {
+			return nil
+		}
+	}
+	return a.releaseApp(a.computer)
 }
 
 func upPrivileged(a *app, _ []string) error {
@@ -63,11 +78,16 @@ func upPrivileged(a *app, _ []string) error {
 			if err := a.resume(state); err != nil {
 				return err
 			}
-			return a.report(result, i18n.AlreadyConnected)
+			if err := a.report(result); err != nil {
+				return err
+			}
+			a.print(i18n.AlreadyConnected)
+			return nil
 		}
 	}
-	if err := a.releaseApp(a.computer); err != nil {
-		return err
+	// The user was asked a moment ago, so an unknown state is no reason to stop.
+	if a.computer.State() == wiresock.AppConnected {
+		return wiresock.ErrAppConnected
 	}
 	return a.start(state)
 }
@@ -78,7 +98,7 @@ func down(a *app) error {
 		return err
 	}
 	if !service.Running && !a.paused(service) {
-		a.print(i18n.TunnelStopped)
+		a.printStart(i18n.TunnelStopped, i18n.TunnelStoppedManual)
 		return nil
 	}
 	return a.asAdministrator("down")
@@ -102,7 +122,7 @@ func downPrivileged(a *app, _ []string) error {
 			return err
 		}
 	}
-	a.print(i18n.TunnelStopped)
+	a.printStart(i18n.TunnelStopped, i18n.TunnelStoppedManual)
 	return nil
 }
 
@@ -145,14 +165,26 @@ func (a *app) start(state store.State) error {
 	if err != nil {
 		return err
 	}
-	return a.report(result, i18n.Connected)
+	if err := a.report(result); err != nil {
+		return err
+	}
+	a.printStart(i18n.Connected, i18n.ConnectedManual)
+	return nil
 }
 
-func (a *app) report(result probe.Result, success i18n.Key) error {
+// printStart picks the text that is true for how wirecord starts.
+func (a *app) printStart(automatic, manual i18n.Key) {
+	if state, err := a.computer.ReadState(); err == nil && state.ManualStart {
+		a.print(manual)
+	} else {
+		a.print(automatic)
+	}
+}
+
+func (a *app) report(result probe.Result) error {
 	if result.Discord != probe.DiscordOK {
 		return &discordError{result.Discord}
 	}
-	a.print(success)
 	return nil
 }
 

@@ -3,6 +3,7 @@ package wiresock
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 	"unsafe"
@@ -50,15 +51,15 @@ func Inspect() (ServiceInfo, error) {
 	}, nil
 }
 
-// InstallService replaces the service with one that runs config and starts with
-// Windows. It does not start it. Call Claim first.
-func InstallService(client Client, config string) error {
+// InstallService replaces the service with one that runs config and, if
+// automatic, starts with Windows. It does not start it. Call Claim first.
+func InstallService(client Client, config string, automatic bool) error {
 	if err := RemoveService(); err != nil {
 		return err
 	}
 	// The network lock would block the internet of every program when the
 	// tunnel drops.
-	if _, err := run(commandTimeout, client.Path, "install", "-start-type", "2", "-config", config,
+	if _, err := run(commandTimeout, client.Path, "install", "-start-type", strconv.Itoa(int(startType(automatic))), "-config", config,
 		"-log-level", "error", "-network-lock", "disabled"); err != nil {
 		return fmt.Errorf("install the WireSock service: %w", err)
 	}
@@ -75,6 +76,28 @@ func InstallService(client Client, config string) error {
 		return fmt.Errorf("set service recovery: %w", err)
 	}
 	return nil
+}
+
+// SetAutomaticStart changes whether the service starts with Windows. It neither
+// starts nor stops it.
+func SetAutomaticStart(on bool) error {
+	service, err := openService(windows.SC_MANAGER_CONNECT, windows.SERVICE_CHANGE_CONFIG)
+	if err != nil {
+		return err
+	}
+	defer service.Close()
+	if err := windows.ChangeServiceConfig(service.Handle, windows.SERVICE_NO_CHANGE, startType(on),
+		windows.SERVICE_NO_CHANGE, nil, nil, nil, nil, nil, nil, nil); err != nil {
+		return fmt.Errorf("change how the WireSock service starts: %w", err)
+	}
+	return nil
+}
+
+func startType(automatic bool) uint32 {
+	if automatic {
+		return windows.SERVICE_AUTO_START
+	}
+	return windows.SERVICE_DEMAND_START
 }
 
 // StartService returns once the service runs. That does not mean the tunnel is

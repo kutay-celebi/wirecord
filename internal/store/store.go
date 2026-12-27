@@ -41,12 +41,15 @@ type State struct {
 	// PausedAt is when the guard last stopped or tried the tunnel because WARP
 	// could not be reached. It is zero when the tunnel is not paused.
 	PausedAt time.Time `json:"paused_at,omitzero"`
+	// ManualStart is set when the user does not want wirecord to start with
+	// the computer.
+	ManualStart bool `json:"manual_start,omitempty"`
 }
 
 // ReadState returns an error matching fs.ErrNotExist before the first setup.
 func (l Layout) ReadState() (State, error) {
 	var state State
-	data, err := os.ReadFile(l.StatePath())
+	data, err := readFile(l.StatePath())
 	if err != nil {
 		return state, err
 	}
@@ -114,6 +117,25 @@ func InstallProgram(path string) error {
 	return copyProgram(source, path)
 }
 
+// IsThisProgram reports whether path is a copy of the running program. The
+// error matches fs.ErrNotExist when there is no file.
+func IsThisProgram(path string) (bool, error) {
+	source, err := os.Executable()
+	if err != nil {
+		return false, err
+	}
+	return sameFile(source, path)
+}
+
+func sameFile(a, b string) (bool, error) {
+	first, err := os.ReadFile(a)
+	if err != nil {
+		return false, err
+	}
+	second, err := os.ReadFile(b)
+	return err == nil && bytes.Equal(first, second), err
+}
+
 func copyProgram(source, path string) error {
 	program, err := os.ReadFile(source)
 	if err != nil {
@@ -149,5 +171,5 @@ func replace(path string, data []byte) (err error) {
 	if err = errors.Join(err, f.Close()); err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), path)
+	return rename(f.Name(), path)
 }

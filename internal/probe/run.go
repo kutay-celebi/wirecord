@@ -30,7 +30,9 @@ func (e *RunError) Unwrap() error { return e.Err }
 func Run(path string) (Result, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), runTimeout)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, path, Command).Output()
+	command := exec.CommandContext(ctx, path, Command)
+	hideWindow(command)
+	out, err := command.Output()
 	if err != nil {
 		return Result{}, &RunError{path, err}
 	}

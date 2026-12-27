@@ -15,6 +15,7 @@ import (
 	"wirecord/internal/i18n"
 	"wirecord/internal/probe"
 	"wirecord/internal/profile"
+	"wirecord/internal/schedule"
 	"wirecord/internal/store"
 	"wirecord/internal/warp/warptest"
 	"wirecord/internal/wiresock"
@@ -34,16 +35,24 @@ type fakeComputer struct {
 	declined bool // The user says no in the Windows window.
 	running  discord.User
 
-	hasDiscord bool
-	client     bool
-	desktop    wiresock.AppState
-	service    wiresock.ServiceInfo
-	prepared   bool
-	state      *store.State
-	config     []byte
-	program    bool
-	guard      bool
-	locked     bool // By another wirecord process.
+	hasDiscord   bool
+	client       bool
+	desktop      wiresock.AppState
+	keepsUnknown bool // The state cannot be read, also after disconnecting.
+	service      wiresock.ServiceInfo
+	automatic    bool
+	prepared     bool
+	state        *store.State
+	config       []byte
+	program      bool
+	different    bool // The program is not the running one.
+	entries      bool
+	trayOpen     bool
+	dialogs      *fakeDialogs // For the process with administrator rights.
+	guard        bool
+	tasksOf      string // The user who may start tasks.
+	results      map[string]store.Result
+	locked       bool // By another wirecord process.
 
 	works   profile.Masking // The masking that reaches WARP.
 	discord probe.Discord
@@ -51,6 +60,9 @@ type fakeComputer struct {
 	offline bool
 
 	pausedAtStop bool // Whether the state said so at the last stop.
+
+	started []string // Tasks.
+	hung    bool     // Tasks start but do nothing.
 
 	fail    map[string]error // By name of the change.
 	changes []string
@@ -64,6 +76,7 @@ func newComputer() *fakeComputer {
 		works:      profile.Plain,
 		discord:    probe.DiscordOK,
 		dns:        probe.DNSCorrect,
+		results:    map[string]store.Result{},
 		fail:       map[string]error{},
 	}
 }
@@ -76,7 +89,7 @@ func ownService(running bool) wiresock.ServiceInfo {
 func installed(t *testing.T, running bool) *fakeComputer {
 	t.Helper()
 	c := newComputer()
-	c.client, c.prepared, c.program, c.guard = true, true, true, true
+	c.client, c.prepared, c.program, c.guard, c.entries = true, true, true, true, true
 	c.state = &store.State{TargetSID: userSID, Masking: string(profile.Plain), InstalledWiresock: true}
 	c.Data = []byte(warptest.Account)
 	c.config = []byte("[Interface]\r\nMTU = 1280\r\n\r\n[Peer]\r\n")
@@ -99,7 +112,10 @@ func (c *fakeComputer) Elevate(args []string, in io.Reader, out, errOut io.Write
 	c.admin = true
 	defer func() { c.admin = false }()
 	// The administrator's own language must not matter.
-	other := app{lang: "xx", in: input(readAll(in)), out: out, errOut: errOut, computer: c}
+	other := newApp("xx", input(readAll(in)), out, errOut, c)
+	if c.dialogs != nil {
+		other.dialogs = c.dialogs
+	}
 	return other.runPrivileged(args), nil
 }
 
@@ -152,14 +168,42 @@ func (c *fakeComputer) RemoveFiles() error {
 
 func (c *fakeComputer) ProgramPath() string { return fakeProgram }
 func (c *fakeComputer) InstallProgram() error {
-	c.program = true
+	c.program, c.different = true, false
 	return c.change("install program")
 }
 func (c *fakeComputer) RemoveProgram() error {
-	c.program = false
-	return c.change("remove program")
+	err := c.change("remove program")
+	c.program = err != nil
+	return err
 }
-func (c *fakeComputer) HasFiles() bool { return c.prepared || c.program }
+func (c *fakeComputer) IsInstalledProgram() (bool, error) {
+	if !c.program {
+		return false, fs.ErrNotExist
+	}
+	return !c.different, nil
+}
+func (c *fakeComputer) InstallEntries() error {
+	c.entries = true
+	return c.change("install entries")
+}
+func (c *fakeComputer) RemoveEntries() error {
+	c.entries = false
+	return c.change("remove entries")
+}
+func (c *fakeComputer) HasFiles() bool { return c.prepared || c.program || c.entries }
+
+func (c *fakeComputer) CloseTray() (bool, error) {
+	wasOpen := c.trayOpen
+	c.trayOpen = false
+	return wasOpen, c.fail["close tray"]
+}
+func (c *fakeComputer) OpenTray() error {
+	if !c.program {
+		return fs.ErrNotExist
+	}
+	c.trayOpen = true
+	return nil
+}
 
 func (c *fakeComputer) Find() (wiresock.Client, bool, error) {
 	return wiresock.Client{Path: "client", Version: "3.10.1.0"}, c.client, c.fail["find"]
@@ -177,13 +221,15 @@ func (c *fakeComputer) Uninstall() error {
 
 func (c *fakeComputer) State() wiresock.AppState { return c.desktop }
 func (c *fakeComputer) Disconnect() error {
-	c.desktop = wiresock.AppDisconnected
+	if !c.keepsUnknown {
+		c.desktop = wiresock.AppDisconnected
+	}
 	return c.change("disconnect app")
 }
 
 func (c *fakeComputer) Service() (wiresock.ServiceInfo, error) { return c.service, c.fail["service"] }
-func (c *fakeComputer) InstallService(wiresock.Client) error {
-	c.service = ownService(false)
+func (c *fakeComputer) InstallService(_ wiresock.Client, automatic bool) error {
+	c.service, c.automatic = ownService(false), automatic
 	return c.change("install service")
 }
 func (c *fakeComputer) StartService() error {
@@ -201,13 +247,41 @@ func (c *fakeComputer) RemoveService() error {
 	return c.change("remove service")
 }
 
-func (c *fakeComputer) InstallGuard() error {
-	c.guard = true
-	return c.change("install guard")
+func (c *fakeComputer) SetAutomaticStart(on bool) error {
+	err := c.change("set start")
+	if err == nil {
+		c.automatic = on
+	}
+	return err
 }
-func (c *fakeComputer) RemoveGuard() error {
-	c.guard = false
-	return c.change("remove guard")
+
+func (c *fakeComputer) InstallTasks(userSID string) error {
+	c.guard, c.tasksOf = true, userSID
+	return c.change("install tasks")
+}
+func (c *fakeComputer) RemoveTasks() error {
+	c.guard, c.tasksOf = false, ""
+	return c.change("remove tasks")
+}
+
+// StartTask runs the task to its end, with SYSTEM's rights.
+func (c *fakeComputer) StartTask(name string) error {
+	if c.tasksOf != c.running.SID {
+		return errors.New("access denied")
+	}
+	c.started = append(c.started, name)
+	if c.hung {
+		return nil
+	}
+	c.admin = true
+	defer func() { c.admin = false }()
+	newApp("xx", input(""), io.Discard, io.Discard, c).run([]string{schedule.CommandPrefix + name})
+	return nil
+}
+func (c *fakeComputer) ReadResult(task string) store.Result { return c.results[task] }
+func (c *fakeComputer) WriteResult(task string, result store.Result) error {
+	c.results[task] = result
+	return nil
 }
 func (c *fakeComputer) HasGuard() bool { return c.guard }
 func (c *fakeComputer) Online() bool   { return !c.offline }
@@ -232,6 +306,6 @@ func (c *fakeComputer) changed(name string) bool { return slices.Contains(c.chan
 // runOn runs one command as a user would. answers are the typed lines.
 func runOn(c *fakeComputer, lang i18n.Lang, answers string, args ...string) (code int, output string) {
 	var out bytes.Buffer
-	a := app{lang: lang, in: input(answers), out: &out, errOut: &out, commands: defaultCommands(), computer: c}
+	a := newApp(lang, input(answers), &out, &out, c)
 	return a.run(args), out.String()
 }

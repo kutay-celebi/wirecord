@@ -2,7 +2,6 @@
 package main
 
 import (
-	"bufio"
 	"os"
 
 	"wirecord/internal/elevate"
@@ -10,13 +9,8 @@ import (
 )
 
 func main() {
-	a := app{
-		lang:     i18n.Detect(),
-		in:       bufio.NewReader(os.Stdin),
-		out:      os.Stdout,
-		errOut:   os.Stderr,
-		commands: defaultCommands(),
-	}
+	a := newApp(i18n.Detect(), os.Stdin, os.Stdout, os.Stderr, nil)
+	doubleClicked := useDesktop(a)
 	computer, err := thisComputer()
 	if err != nil {
 		os.Exit(a.finish(err))
@@ -24,6 +18,9 @@ func main() {
 	a.computer = computer
 	if len(os.Args) > 2 && os.Args[1] == elevate.Command {
 		os.Exit(a.runForOtherTerminal(os.Args[2], os.Args[3:]))
+	}
+	if doubleClicked {
+		os.Exit(a.finish(open(a)))
 	}
 	os.Exit(a.run(os.Args[1:]))
 }

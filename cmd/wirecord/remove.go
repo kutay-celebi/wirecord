@@ -11,7 +11,7 @@ var errRemoveDeclined = errors.New("removal was not confirmed")
 func remove(a *app) error {
 	_, err := a.ownService()
 	if errors.Is(err, errNotInstalled) && !a.computer.HasFiles() {
-		a.print(i18n.RemoveNothing)
+		a.note(i18n.RemoveNothing)
 		return nil
 	}
 	if err != nil && !errors.Is(err, errNotInstalled) {
@@ -24,11 +24,21 @@ func remove(a *app) error {
 	if !accepted {
 		return errRemoveDeclined
 	}
-	return a.asAdministrator("remove")
+	wasOpen, err := a.computer.CloseTray()
+	if err != nil {
+		return err
+	}
+	err = a.asAdministrator("remove")
+	if err != nil && wasOpen {
+		// After a removal that got far enough there is no program to open.
+		_ = a.computer.OpenTray()
+	}
+	return err
 }
 
-// removePrivileged deletes the state last, so a failed removal can be repeated
-// and still knows who installed WireSock.
+// removePrivileged can be repeated when it fails. The state goes after WireSock,
+// because it knows who installed it. The entry in the list of installed apps
+// goes last, after the program that it starts.
 func removePrivileged(a *app, _ []string) error {
 	c := a.computer
 	service, err := c.Service()
@@ -52,7 +62,7 @@ func removePrivileged(a *app, _ []string) error {
 		return err
 	}
 	defer release()
-	if err := c.RemoveGuard(); err != nil {
+	if err := c.RemoveTasks(); err != nil {
 		return err
 	}
 	if own {
@@ -60,20 +70,23 @@ func removePrivileged(a *app, _ []string) error {
 			return err
 		}
 	} else if service.Exists {
-		a.print(i18n.RemoveOtherService, service.Config())
+		a.note(i18n.RemoveOtherService, service.Config())
 	}
 	if uninstall {
 		if err := c.Uninstall(); err != nil {
 			return err
 		}
 	}
-	if err := c.RemoveProgram(); err != nil {
-		return err
-	}
 	release() // The lock is one of the files.
 	if err := c.RemoveFiles(); err != nil {
 		return err
 	}
-	a.print(i18n.RemoveDone)
+	if err := c.RemoveProgram(); err != nil {
+		return err
+	}
+	if err := c.RemoveEntries(); err != nil {
+		return err
+	}
+	a.note(i18n.RemoveDone)
 	return nil
 }

@@ -4,6 +4,12 @@ import (
 	"wirecord/internal/i18n"
 )
 
+// How the process with administrator rights talks to the user.
+const (
+	inTerminal = "terminal"
+	inWindows  = "windows"
+)
+
 // privileged returns the part of a command that needs administrator rights.
 // Its arguments come from a process without them, so it must check them.
 func privileged(name string) func(a *app, args []string) error {
@@ -14,6 +20,10 @@ func privileged(name string) func(a *app, args []string) error {
 		return upPrivileged
 	case "down":
 		return downPrivileged
+	case "autostart-on":
+		return setAutostart(true)
+	case "autostart-off":
+		return setAutostart(false)
 	case "remove":
 		return removePrivileged
 	}
@@ -21,13 +31,22 @@ func privileged(name string) func(a *app, args []string) error {
 }
 
 // asAdministrator runs the privileged part of a command, in this process if it
-// has the rights and otherwise in a new one that uses the same terminal.
+// has the rights, in a scheduled task if this user may start one, and otherwise
+// in a new process that uses the same terminal.
 func (a *app) asAdministrator(name string, args ...string) error {
 	if a.computer.Elevated() {
 		return privileged(name)(a, args)
 	}
-	a.print(i18n.AdminNotice)
-	code, err := a.computer.Elevate(append([]string{string(a.lang), name}, args...), a.in, a.out, a.errOut)
+	if started, err := a.asTask(name); started {
+		return err
+	}
+	mode := inTerminal
+	if a.windowed {
+		mode = inWindows
+	} else {
+		a.print(i18n.AdminNotice)
+	}
+	code, err := a.computer.Elevate(append([]string{string(a.lang), mode, name}, args...), a.in, a.out, a.errOut)
 	if err != nil {
 		return err
 	}
@@ -40,13 +59,22 @@ func (a *app) asAdministrator(name string, args ...string) error {
 // runPrivileged is the other side of asAdministrator. The language is passed
 // on, because the administrator can be another user.
 func (a *app) runPrivileged(args []string) int {
-	if len(args) < 2 {
+	if len(args) < 3 {
 		return exitUsage
 	}
-	run := privileged(args[1])
+	run := privileged(args[2])
 	if run == nil {
 		return exitUsage
 	}
 	a.lang = i18n.Match(args[0])
-	return a.finish(run(a, args[2:]))
+	if args[1] == inWindows {
+		hint := i18n.Key("")
+		if args[2] == "setup" {
+			hint = i18n.SetupRetry
+		}
+		a.useWindows(hint)
+	} else {
+		a.useTerminal(a.in, a.out, a.errOut)
+	}
+	return a.finish(run(a, args[3:]))
 }

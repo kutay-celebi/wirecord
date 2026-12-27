@@ -39,6 +39,16 @@ type computer interface {
 	ProgramPath() string
 	InstallProgram() error
 	RemoveProgram() error
+	// IsInstalledProgram compares this program with the copy. The error
+	// matches fs.ErrNotExist when there is no copy.
+	IsInstalledProgram() (bool, error)
+	// The entries are the Start menu shortcut and the line in the list of
+	// installed apps.
+	InstallEntries() error
+	RemoveEntries() error
+	// CloseTray closes the tray app but not the tunnel.
+	CloseTray() (wasOpen bool, err error)
+	OpenTray() error
 	// HasFiles reports whether wirecord left anything on this computer.
 	HasFiles() bool
 
@@ -46,14 +56,21 @@ type computer interface {
 	Uninstall() error
 	wiresock.App
 	Service() (wiresock.ServiceInfo, error)
-	InstallService(wiresock.Client) error
+	InstallService(client wiresock.Client, automatic bool) error
+	SetAutomaticStart(bool) error
 	StartService() error
 	StopService() error
 	RemoveService() error
 
-	InstallGuard() error
-	RemoveGuard() error
+	// InstallTasks registers the guard and what the user may start without
+	// administrator rights.
+	InstallTasks(userSID string) error
+	RemoveTasks() error
 	HasGuard() bool
+	// StartTask fails when this user has no such task.
+	StartTask(name string) error
+	ReadResult(task string) store.Result
+	WriteResult(task string, result store.Result) error
 
 	FlushDNS() error
 	Check() (probe.Result, error)

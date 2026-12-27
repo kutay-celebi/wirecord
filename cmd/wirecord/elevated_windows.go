@@ -1,8 +1,6 @@
 package main
 
 import (
-	"bufio"
-
 	"wirecord/internal/elevate"
 )
 
@@ -13,6 +11,6 @@ func (a *app) runForOtherTerminal(channel string, args []string) int {
 	if err != nil {
 		return a.finish(err)
 	}
-	a.in, a.out, a.errOut = bufio.NewReader(in), out, errOut
+	a.useTerminal(in, out, errOut)
 	return a.runPrivileged(args)
 }

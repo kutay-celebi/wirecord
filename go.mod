@@ -3,6 +3,7 @@ module wirecord
 go 1.27.5
 
 require (
+	fyne.io/systray v1.12.2
 	github.com/ViRb3/wgcf/v2 v2.3.1
 	golang.org/x/sys v0.51.0
 )
@@ -13,6 +14,7 @@ require (
 	github.com/cockroachdb/logtags v0.0.0-20230118201751-21c54148d20b // indirect
 	github.com/cockroachdb/redact v1.1.5 // indirect
 	github.com/getsentry/sentry-go v0.46.0 // indirect
+	github.com/godbus/dbus/v5 v5.1.0 // indirect
 	github.com/gogo/protobuf v1.3.2 // indirect
 	github.com/google/go-cmp v0.6.0 // indirect
 	github.com/klauspost/compress v1.17.4 // indirect

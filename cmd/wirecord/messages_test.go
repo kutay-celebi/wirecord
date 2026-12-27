@@ -30,7 +30,7 @@ func TestAcceptTerms(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.English, i18n.Turkish} {
 		for answer, want := range answers {
 			var out bytes.Buffer
-			a := app{lang: lang, in: input(answer), out: &out}
+			a := newApp(lang, input(answer), &out, &out, nil)
 			if got, err := a.acceptTerms(); got != want || err != nil {
 				t.Errorf("%s %q = %t, %v, want %t", lang, answer, got, err, want)
 			}
@@ -43,7 +43,6 @@ func TestAcceptTerms(t *testing.T) {
 
 func TestErrorsHaveTheirOwnMessages(t *testing.T) {
 	for _, lang := range []i18n.Lang{i18n.English, i18n.Turkish} {
-		a := app{lang: lang}
 		seen := map[string]error{}
 		for _, err := range []error{
 			warp.ErrTermsDeclined,
@@ -67,12 +66,13 @@ func TestErrorsHaveTheirOwnMessages(t *testing.T) {
 			&wiresock.UninstallError{Code: 1},
 			&stepError{i18n.StepAccount, warp.ErrTermsDeclined},
 			errNotInstalled,
+			errTaskSilent,
 			store.ErrLocked,
 			errTargetDeclined,
 			errRemoveDeclined,
 			elevate.ErrDeclined,
 		} {
-			text := a.explain(err)
+			text := explain(lang, err)
 			if text == err.Error() || seen[text] != nil {
 				t.Errorf("%s: %T has no message of its own: %s", lang, err, text)
 			}
@@ -115,12 +115,13 @@ func TestFailuresDoNotPrintSecrets(t *testing.T) {
 				server, files := warptest.Start(t), &warptest.Files{}
 				prepare(server, files)
 				var output bytes.Buffer
-				a := app{lang: lang, in: input("y\n"), out: &output, errOut: &output, commands: []command{
+				a := newApp(lang, input("y\n"), &output, &output, nil)
+				a.commands = []command{
 					{"open", i18n.CommandSetup, func(a *app) error {
 						_, err := warp.Open(files, a.acceptTerms)
 						return err
 					}},
-				}}
+				}
 				if code := a.run([]string{"open"}); code != exitFailure {
 					t.Errorf("code %d, want %d", code, exitFailure)
 				}
@@ -135,7 +136,7 @@ func TestFailuresDoNotPrintSecrets(t *testing.T) {
 
 func TestQuestionsReadOneAnswerEach(t *testing.T) {
 	var out bytes.Buffer
-	a := app{lang: i18n.English, in: input("y\nn\ny\n"), out: &out}
+	a := newApp(i18n.English, input("y\nn\ny\n"), &out, &out, nil)
 	license, err1 := a.acceptWiresock()
 	service, err2 := a.acceptServiceReplacement(`C:\other\tunnel.conf`)
 	app, err3 := a.acceptAppDisconnect(wiresock.AppUnknown)
@@ -161,7 +162,7 @@ func TestReleaseAppExplainsAutomaticConnection(t *testing.T) {
 	note := i18n.English.Text(i18n.AppAutoConnect)
 	for answer, want := range map[string]bool{"y\n": true, "n\n": false} {
 		var out bytes.Buffer
-		a := app{lang: i18n.English, in: input(answer), out: &out}
+		a := newApp(i18n.English, input(answer), &out, &out, nil)
 		err := a.releaseApp(&desktopApp{wiresock.AppConnected})
 		if (err == nil) != want || strings.Contains(out.String(), note) != want {
 			t.Errorf("answer %q: err = %v, output %q", answer, err, &out)

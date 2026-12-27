@@ -87,7 +87,7 @@ func TestReal3Service(t *testing.T) {
 	}()
 
 	for range 2 {
-		if err := InstallService(client, config); err != nil {
+		if err := InstallService(client, config, true); err != nil {
 			t.Fatal(err)
 		}
 		if err := StartService(); err != nil {

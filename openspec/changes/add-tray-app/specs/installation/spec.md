@@ -59,7 +59,7 @@ Pencereli kurulum bittiğinde wirecord'un "Yüklü uygulamalar" listesinden kald
 
 #### Scenario: Kaldırma tamamlanır
 - **WHEN** kullanıcı `wirecord remove` çalıştırır ve onaylar
-- **THEN** tünel durur, wirecord'un servisi ve bilgisayardaki dosyaları silinir
+- **THEN** tünel durur, wirecord'un servisi, zamanlanmış görevleri ve bilgisayardaki dosyaları silinir
 - **AND** Discord kurulumu ve WireSock uygulamasının profilleri değişmez
 
 #### Scenario: Tepsi uygulaması açıktır

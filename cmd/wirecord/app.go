@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"io"
 
+	"wirecord/internal/desktop"
 	"wirecord/internal/i18n"
 	"wirecord/internal/probe"
 	"wirecord/internal/schedule"
+	"wirecord/internal/tray"
 )
 
 const (
@@ -23,20 +25,36 @@ type command struct {
 	run     func(*app) error
 }
 
+func newApp(lang i18n.Lang, in io.Reader, out, errOut io.Writer, computer computer) *app {
+	a := &app{lang: lang, commands: defaultCommands(), computer: computer}
+	a.useTerminal(in, out, errOut)
+	return a
+}
+
+func (a *app) useTerminal(in io.Reader, out, errOut io.Writer) {
+	a.in, a.out, a.errOut = bufio.NewReader(in), out, errOut
+	a.view = &terminal{a.lang, a.in, out, errOut}
+}
+
 type app struct {
 	lang     i18n.Lang
+	view     view
 	in       *bufio.Reader
 	out      io.Writer
 	errOut   io.Writer
 	commands []command
 	computer computer
+
+	windowed bool // There is no terminal.
+	dialogs  dialogs
+	runTray  func(labels tray.Labels, events chan tray.Event, work func(show func(tray.Look))) error
 }
 
 // errReported means the output already says what is wrong.
 var errReported = errors.New("the command failed")
 
 func defaultCommands() []command {
-	return []command{
+	commands := []command{
 		{"setup", i18n.CommandSetup, setup},
 		{"up", i18n.CommandUp, up},
 		{"down", i18n.CommandDown, down},
@@ -46,7 +64,14 @@ func defaultCommands() []command {
 		{probe.Command, "", probeTunnel},
 		{schedule.Command, "", guard(false)},
 		{schedule.NetworkCommand, "", guard(true)},
+		{schedule.Tray, "", openTray(false)},
+		{schedule.TrayLogon, "", openTray(true)},
+		{desktop.RemoveCommand, "", removeInWindows},
 	}
+	for _, action := range schedule.Actions {
+		commands = append(commands, command{schedule.CommandPrefix + action, "", inTask(action)})
+	}
+	return commands
 }
 
 func (a *app) run(args []string) int {
@@ -72,17 +97,14 @@ func (a *app) run(args []string) int {
 }
 
 func (a *app) finish(err error) int {
+	defer a.view.close()
 	if err == nil {
 		return exitOK
 	}
 	if !errors.Is(err, errReported) {
-		a.printError(a.explain(err))
+		a.view.fail(func(lang i18n.Lang) string { return explain(lang, err) })
 	}
 	return exitFailure
-}
-
-func (a *app) print(key i18n.Key, args ...any) {
-	fmt.Fprintln(a.out, a.lang.Text(key, args...))
 }
 
 func isHelp(arg string) bool {

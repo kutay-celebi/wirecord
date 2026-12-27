@@ -46,7 +46,7 @@ func (a *app) connect(t tunnel, saved profile.Masking) (result probe.Result, err
 	}()
 	for i, masking := range profile.Steps {
 		if i > 0 {
-			a.print(i18n.MaskingTry, a.maskingName(profile.Steps[i-1]), a.maskingName(masking))
+			a.print(i18n.MaskingTry, maskingName(profile.Steps[i-1]), maskingName(masking))
 		}
 		if err := t.Configure(masking); err != nil {
 			return probe.Result{}, err
@@ -62,7 +62,7 @@ func (a *app) connect(t tunnel, saved profile.Masking) (result probe.Result, err
 			return probe.Result{}, err
 		}
 		if masking != profile.Plain {
-			a.print(i18n.MaskingUsed, a.maskingName(masking))
+			a.print(i18n.MaskingUsed, maskingName(masking))
 		}
 		return result, nil
 	}
@@ -89,13 +89,12 @@ func attempt(t tunnel) (probe.Result, error) {
 	return t.Check()
 }
 
-func (a *app) maskingName(masking profile.Masking) string {
-	names := map[profile.Masking]i18n.Key{
+func maskingName(masking profile.Masking) i18n.Key {
+	return map[profile.Masking]i18n.Key{
 		profile.Plain: i18n.MaskingPlain,
 		profile.Junk:  i18n.MaskingJunk,
 		profile.QUIC:  i18n.MaskingQUIC,
-	}
-	return a.lang.Text(names[masking])
+	}[masking]
 }
 
 // probeTunnel is the hidden command that the copy in Program Files runs.

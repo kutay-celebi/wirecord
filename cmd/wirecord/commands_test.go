@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"regexp"
 	"slices"
@@ -84,7 +85,7 @@ func TestSetupContinuesAfterAFailure(t *testing.T) {
 			"y\ny\n", i18n.StepAccount, "y\n", 1},
 		"offline":         {func(_ *fakeComputer, s *warptest.Server) { s.Offline = true }, "y\ny\n", i18n.StepAccount, "y\n", 1},
 		"install service": {breakAt("install service"), "y\ny\n", i18n.StepService, "", 1},
-		"install guard":   {breakAt("install guard"), "y\ny\n", i18n.StepService, "", 1},
+		"install tasks":   {breakAt("install tasks"), "y\ny\n", i18n.StepService, "", 1},
 		"start":           {breakAt("start"), "y\ny\n", i18n.StepConnect, "", 1},
 		"flush":           {breakAt("flush"), "y\ny\n", i18n.StepConnect, "", 1},
 		"check":           {breakAt("check"), "y\ny\n", i18n.StepConnect, "", 1},
@@ -500,8 +501,8 @@ func TestRemove(t *testing.T) {
 }
 
 func TestRunPrivilegedRejectsUnknownCommands(t *testing.T) {
-	for _, args := range [][]string{nil, {"en"}, {"en", "status"}, {"en", "format"}} {
-		a := app{computer: newComputer()}
+	for _, args := range [][]string{nil, {"en"}, {"en", "terminal"}, {"en", "terminal", "status"}, {"en", "windows", "format"}} {
+		a := newApp(i18n.English, input(""), io.Discard, io.Discard, newComputer())
 		if code := a.runPrivileged(args); code != exitUsage {
 			t.Errorf("%v: code %d", args, code)
 		}

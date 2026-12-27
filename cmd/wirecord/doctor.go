@@ -107,7 +107,7 @@ func (d *diagnosis) checkFolders() {
 	}
 	folders, err := d.discordFolders(state.TargetSID)
 	if err != nil {
-		d.line(i18n.DoctorProblem, i18n.CheckFolders, i18n.DoctorFailed, d.explain(err))
+		d.line(i18n.DoctorProblem, i18n.CheckFolders, i18n.DoctorFailed, explain(d.lang, err))
 		return
 	}
 	installed := discord.Installed(folders, d.computer.HasMatch)
@@ -143,7 +143,7 @@ func (d *diagnosis) checkConnection(running bool) {
 	result, err := d.computer.Check()
 	if err != nil || result.Warp != probe.WarpOn {
 		if err != nil {
-			d.line(i18n.DoctorProblem, i18n.CheckWarp, i18n.DoctorFailed, d.explain(err))
+			d.line(i18n.DoctorProblem, i18n.CheckWarp, i18n.DoctorFailed, explain(d.lang, err))
 		} else {
 			d.line(i18n.DoctorProblem, i18n.CheckWarp, i18n.DoctorNoWarp)
 		}
