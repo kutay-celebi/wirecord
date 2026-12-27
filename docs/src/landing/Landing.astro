@@ -1,0 +1,70 @@
+---
+import "@fontsource/tilt-warp";
+import "@fontsource-variable/rubik";
+import "./landing.css";
+import icon from "../assets/icon.svg?raw";
+import { text } from "./text";
+
+interface Props {
+  lang: keyof typeof text;
+}
+
+const { lang } = Astro.props;
+const t = text[lang];
+const root = import.meta.env.BASE_URL.replace(/\/$/, "");
+const home = { tr: `${root}/`, en: `${root}/en/` };
+const other = lang === "tr" ? "en" : "tr";
+const absolute = (path: string) => new URL(path, Astro.site).href;
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{`wirecord: ${t.title}`}</title>
+    <meta name="description" content={t.description} />
+    <meta property="og:title" content="wirecord" />
+    <meta property="og:description" content={t.description} />
+    <meta name="theme-color" content="#f7f7f5" />
+    <link rel="icon" href={`${root}/favicon.svg`} type="image/svg+xml" />
+    <link rel="canonical" href={absolute(home[lang])} />
+    <link rel="alternate" hreflang="tr" href={absolute(home.tr)} />
+    <link rel="alternate" hreflang="en" href={absolute(home.en)} />
+    <link rel="alternate" hreflang="x-default" href={absolute(home.tr)} />
+  </head>
+  <body>
+    <div class="stage" id="stage" data-hint={t.hint} data-cables={JSON.stringify(t.cables)}>
+      <svg class="scene" id="scene" aria-hidden="true"></svg>
+
+      <header>
+        <a class="brand" href={home[lang]}><Fragment set:html={icon} />wirecord</a>
+        <nav>
+          <a href={`${home[lang]}setup/`}>{t.docs}</a>
+          <a href="https://github.com/kutay-celebi/wirecord">GitHub</a>
+          <a href={home[other]} hreflang={other} lang={other}>{t.other}</a>
+        </nav>
+      </header>
+
+      <main>
+        <h1>{t.title}</h1>
+        <p class="intro">{t.intro}</p>
+        <div class="actions">
+          <a class="button" href={`${home[lang]}setup/`}>{t.setup}</a>
+          <button class="button plain" id="toggle" type="button" data-on={t.unplug} data-off={t.plug} hidden>{t.plug}</button>
+        </div>
+        <p class="status" id="status" data-on={t.on} data-off={t.off} hidden>
+          <code>.\wirecord status</code>
+          <span role="status">{t.off}</span>
+        </p>
+      </main>
+
+      <footer>
+        <ul>{t.notes.map((note) => <li>{note}</li>)}</ul>
+      </footer>
+    </div>
+    <script>
+      import "./cables";
+    </script>
+  </body>
+</html>

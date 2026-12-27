@@ -229,13 +229,13 @@ DNS, WARP koptuktan sonra en fazla yaklaşık 2,5 dakika, her yeniden denemede d
 
 - [Koruma, WARP geçici olarak yanıt vermediğinde tüneli gereksiz yere durdurabilir] → 15 saniyelik bekleme ve internet kontrolü bunu azaltır, tünel ağ değişince veya en geç 30 dakikada yeniden denenir.
 - [Duraklatılmış tünelde Discord engelli kalır] → `status` ve `doctor` nedeni gösterir ve maskelemeyi de deneyen `wirecord up` komutunu önerir.
-- [Tüm DNS sorguları tünele girdiği için yerel cihaz adları çözülemeyebilir] → `setup` ve README bunu söyler ve IP adresini önerir.
+- [Tüm DNS sorguları tünele girdiği için yerel cihaz adları çözülemeyebilir] → `setup` ve kullanıcı belgeleri bunu söyler, belgeler IP adresini önerir.
 - [Açılışta bir program servisten önce `discord.com` adını sorarsa yanlış yanıt önbellekte kalabilir] → 9.1 yeniden başlatma denemesinde kontrol edilir. Kullanıcı `wirecord up` ile önbelleği temizleyebilir, bu yüzden `up` tünel açıkken de önbelleği temizler.
 - [Cloudflare kayıt API'si değişebilir veya kaydı reddedebilir] → `wgcf` sürümü sabitlenir ve sarmalanır, hesap bir kez açılıp saklanır, açık hata mesajı verilir.
-- [Cloudflare resmi olmayan istemcileri engelleyebilir] → README bunu açıkça yazar. Teknik bir garanti verilmez.
-- [WireSock güncellemesi davranışı değiştirebilir] → `doctor` WireSock sürümünü gösterir, README denenmiş sürümü yazar.
+- [Cloudflare resmi olmayan istemcileri engelleyebilir] → Kullanıcı belgeleri bunu açıkça yazar. Teknik bir garanti verilmez.
+- [WireSock güncellemesi davranışı değiştirebilir] → `doctor` WireSock sürümünü gösterir, kullanıcı belgeleri denenmiş sürümü yazar.
 - [Uygulama açılışta otomatik bağlanırsa servis başlamaz] → `setup` ayarı kapatmayı söyler, `doctor` çakışmayı bildirir.
-- [İmzasız exe SmartScreen uyarısı verebilir] → README açıklar ve yayınla birlikte SHA-256 özeti verilir.
+- [İmzasız exe SmartScreen uyarısı verebilir] → Kullanıcı belgeleri açıklar ve yayınla birlikte SHA-256 özeti verilir.
 - [Maskeleme bazı ağlarda yetmeyebilir] → `up` ve `setup` hangi basamakların denendiğini gösterir.
 
 ## Migration Plan

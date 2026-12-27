@@ -1,6 +1,7 @@
 [tools]
 go = "1.27.5"
 golangci-lint = "2.16.0"
+node = "26.15.1"
 
 [tasks.lint]
 description = "Check formatting and lint the Linux and Windows code"
