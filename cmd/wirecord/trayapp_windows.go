@@ -8,6 +8,5 @@ func showTray(labels tray.Labels, events chan tray.Event, work func(show func(tr
 	if err != nil || !first {
 		return err
 	}
-	tray.Run(labels, events, work)
-	return nil
+	return tray.Run(labels, events, work)
 }

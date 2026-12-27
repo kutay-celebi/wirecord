@@ -62,7 +62,7 @@ func removePrivileged(a *app, _ []string) error {
 		return err
 	}
 	defer release()
-	if err := c.RemoveTasks(); err != nil {
+	if err := c.RemoveDaemon(); err != nil {
 		return err
 	}
 	if own {
@@ -71,6 +71,9 @@ func removePrivileged(a *app, _ []string) error {
 		}
 	} else if service.Exists {
 		a.note(i18n.RemoveOtherService, service.Config())
+	}
+	if _, err := c.SetDiscordDNS(false); err != nil {
+		return err
 	}
 	if uninstall {
 		if err := c.Uninstall(); err != nil {

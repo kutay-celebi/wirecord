@@ -11,6 +11,11 @@ run = [
   "GOOS=windows golangci-lint run ./...",
 ]
 
+[tasks.build]
+description = "Build wirecord.exe for Windows"
+env = { GOOS = "windows", GOARCH = "amd64" }
+run = "go build -trimpath ./cmd/wirecord"
+
 [tasks.snapshot]
 description = "Build the release files into dist without publishing them"
 run = "goreleaser release --snapshot --clean"
@@ -20,5 +25,5 @@ description = "Format the Go code"
 run = "golangci-lint fmt"
 
 [tasks.resources]
-description = "Rebuild the icon and manifest that go build puts into wirecord.exe"
+description = "Rebuild the icon, manifest and file properties that go build puts into wirecord.exe"
 run = "go run github.com/tc-hib/go-winres@v0.3.3 make --in winres/winres.json --arch amd64 --out cmd/wirecord/rsrc"

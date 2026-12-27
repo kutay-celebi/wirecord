@@ -5,6 +5,7 @@ go 1.27.5
 require (
 	fyne.io/systray v1.12.2
 	github.com/ViRb3/wgcf/v2 v2.3.1
+	golang.org/x/image v0.49.0
 	golang.org/x/sys v0.51.0
 )
 
@@ -25,5 +26,5 @@ require (
 	github.com/rogpeppe/go-internal v1.12.0 // indirect
 	github.com/stretchr/testify v1.11.1 // indirect
 	golang.org/x/crypto v0.58.0 // indirect
-	golang.org/x/text v0.43.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )

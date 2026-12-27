@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 
+	"wirecord/internal/daemon"
 	"wirecord/internal/discord"
 	"wirecord/internal/elevate"
 	"wirecord/internal/i18n"
@@ -38,8 +39,8 @@ func explain(lang i18n.Lang, err error) string {
 		return lang.Text(i18n.Locked)
 	case errors.Is(err, tray.ErrStillOpen):
 		return lang.Text(i18n.TrayStillOpen)
-	case errors.Is(err, errTaskSilent):
-		return lang.Text(i18n.TaskSilent)
+	case errors.Is(err, daemon.ErrSilent):
+		return lang.Text(i18n.DaemonSilent)
 	case errors.Is(err, errTargetDeclined):
 		return lang.Text(i18n.TargetDeclined)
 	case errors.Is(err, errRemoveDeclined):

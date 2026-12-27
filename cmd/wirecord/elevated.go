@@ -1,6 +1,7 @@
 package main
 
 import (
+	"wirecord/internal/daemon"
 	"wirecord/internal/i18n"
 )
 
@@ -31,14 +32,17 @@ func privileged(name string) func(a *app, args []string) error {
 }
 
 // asAdministrator runs the privileged part of a command, in this process if it
-// has the rights, in a scheduled task if this user may start one, and otherwise
-// in a new process that uses the same terminal.
+// has the rights, in the daemon if this user may send it commands, and
+// otherwise in a new process that uses the same terminal.
 func (a *app) asAdministrator(name string, args ...string) error {
 	if a.computer.Elevated() {
 		return privileged(name)(a, args)
 	}
-	if started, err := a.asTask(name); started {
+	if taken, err := a.askDaemon(name); taken {
 		return err
+	}
+	if a.quiet {
+		return daemon.ErrSilent
 	}
 	mode := inTerminal
 	if a.windowed {

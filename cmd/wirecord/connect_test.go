@@ -79,6 +79,11 @@ func TestConnect(t *testing.T) {
 			attempted: profile.Steps[:1],
 			config:    profile.Plain,
 		},
+		"wrong address for a few seconds": {
+			tunnel:    fakeTunnel{works: profile.Plain, stale: dnsTries},
+			attempted: profile.Steps[:1],
+			config:    profile.Plain,
+		},
 		"masking works": {
 			tunnel:    fakeTunnel{works: profile.Junk},
 			attempted: profile.Steps[:2],

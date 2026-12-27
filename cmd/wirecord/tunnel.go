@@ -42,7 +42,7 @@ func up(a *app) error {
 }
 
 // makeRoom asks about the WireSock app before up needs administrator rights,
-// because a scheduled task cannot ask. A working tunnel has nothing to ask.
+// because the daemon cannot ask. A working tunnel has nothing to ask.
 func (a *app) makeRoom(service wiresock.ServiceInfo) error {
 	if service.Running {
 		if result, err := a.computer.Check(); err == nil && result.Warp == probe.WarpOn {
@@ -67,10 +67,10 @@ func upPrivileged(a *app, _ []string) error {
 		return errNotInstalled
 	}
 	if service.Running {
-		if err := a.computer.FlushDNS(); err != nil {
+		if _, err := a.computer.SetDiscordDNS(true); err != nil {
 			return err
 		}
-		result, err := probe.Wait(connectLimit, a.computer.Check)
+		result, err := waitForDiscord(a.computer)
 		if err != nil {
 			return err
 		}
@@ -113,7 +113,7 @@ func downPrivileged(a *app, _ []string) error {
 	if _, err := a.ownService(); err != nil {
 		return err
 	}
-	if err := a.computer.StopService(); err != nil {
+	if err := stopTunnel(a.computer); err != nil {
 		return err
 	}
 	// The guard must not start what the user has stopped.
@@ -205,8 +205,26 @@ func (t *serviceTunnel) Configure(masking profile.Masking) error {
 	return t.WriteConfig(config)
 }
 
-func (t *serviceTunnel) Restart() error { return errors.Join(t.StopService(), t.StartService()) }
-func (t *serviceTunnel) Stop() error    { return t.StopService() }
+func (t *serviceTunnel) Restart() error { return errors.Join(t.StopService(), startTunnel(t.computer)) }
+func (t *serviceTunnel) Stop() error    { return stopTunnel(t.computer) }
+
+func startTunnel(c computer) error {
+	_, err := c.SetDiscordDNS(true)
+	if err == nil {
+		err = c.StartService()
+	}
+	if err != nil {
+		_, ruleErr := c.SetDiscordDNS(false)
+		err = errors.Join(err, ruleErr)
+	}
+	return err
+}
+
+func stopTunnel(c computer) error {
+	err := c.StopService()
+	_, ruleErr := c.SetDiscordDNS(false)
+	return errors.Join(err, ruleErr)
+}
 
 func (t *serviceTunnel) SaveMasking(masking profile.Masking) error {
 	t.state.Masking = string(masking)

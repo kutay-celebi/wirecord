@@ -44,7 +44,7 @@ func TestSetupOnAFreshComputer(t *testing.T) {
 			if notice < 0 || start < notice {
 				t.Errorf("%s: the DNS notice comes after the start", lang)
 			}
-			if server.Registrations != 1 || !c.service.Running || !c.service.Uses(fakeConfig) || !c.program || !c.guard || c.locked {
+			if server.Registrations != 1 || !c.service.Running || !c.service.Uses(fakeConfig) || !c.program || !c.daemonRuns || c.locked {
 				t.Errorf("%s: %d registrations, service %+v, program %t", lang, server.Registrations, c.service, c.program)
 			}
 			if c.state.TargetSID != userSID || !c.state.InstalledWiresock || c.state.Masking != string(profile.Plain) {
@@ -85,7 +85,7 @@ func TestSetupContinuesAfterAFailure(t *testing.T) {
 			"y\ny\n", i18n.StepAccount, "y\n", 1},
 		"offline":         {func(_ *fakeComputer, s *warptest.Server) { s.Offline = true }, "y\ny\n", i18n.StepAccount, "y\n", 1},
 		"install service": {breakAt("install service"), "y\ny\n", i18n.StepService, "", 1},
-		"install tasks":   {breakAt("install tasks"), "y\ny\n", i18n.StepService, "", 1},
+		"install daemon":  {breakAt("install daemon"), "y\ny\n", i18n.StepService, "", 1},
 		"start":           {breakAt("start"), "y\ny\n", i18n.StepConnect, "", 1},
 		"flush":           {breakAt("flush"), "y\ny\n", i18n.StepConnect, "", 1},
 		"check":           {breakAt("check"), "y\ny\n", i18n.StepConnect, "", 1},
@@ -356,7 +356,7 @@ func TestDoctor(t *testing.T) {
 	broken := errors.New("broken")
 	const ok, problem, info, skipped = "OK", "PROBLEM", "INFO", "SKIPPED"
 	healthy := map[i18n.Key]string{
-		i18n.CheckWiresock: ok, i18n.CheckService: ok, i18n.CheckGuard: ok, i18n.CheckConfig: ok, i18n.CheckFolders: ok,
+		i18n.CheckWiresock: ok, i18n.CheckService: ok, i18n.CheckDaemon: ok, i18n.CheckConfig: ok, i18n.CheckFolders: ok,
 		i18n.CheckNetworkDNS: skipped, i18n.CheckWarp: ok, i18n.CheckDiscord: ok,
 	}
 	off := map[i18n.Key]string{
@@ -393,19 +393,21 @@ func TestDoctor(t *testing.T) {
 			off, exitFailure, text(i18n.DoctorPaused)},
 		"paused, app connected": {false, func(c *fakeComputer) { pause(c); c.desktop = wiresock.AppConnected },
 			with(off, i18n.CheckNetworkDNS, skipped), exitFailure, text(i18n.DoctorAppConflict)},
-		"no guard": {true, func(c *fakeComputer) { c.guard = false },
-			map[i18n.Key]string{i18n.CheckGuard: problem}, exitFailure, text(i18n.DoctorNoGuard)},
+		"no daemon": {true, func(c *fakeComputer) { c.daemonRuns = false },
+			map[i18n.Key]string{i18n.CheckDaemon: problem}, exitFailure, text(i18n.DoctorNoDaemon)},
+		"daemon unreadable": {true, func(c *fakeComputer) { c.fail["daemon"] = broken },
+			map[i18n.Key]string{i18n.CheckDaemon: problem}, exitFailure, "broken"},
 		"off, network blocks": {false, func(c *fakeComputer) { c.dns = probe.DNSWrong },
 			with(off, i18n.CheckNetworkDNS, info), exitFailure, text(i18n.DoctorDNSWrong)},
 		"off, no internet": {false, func(c *fakeComputer) { c.dns = probe.DNSUnknown },
 			with(off, i18n.CheckNetworkDNS, info), exitFailure, text(i18n.DoctorDNSUnknown)},
 		"no service": {false, func(c *fakeComputer) { c.service = wiresock.ServiceInfo{} },
-			with(off, i18n.CheckGuard, skipped), exitFailure, text(i18n.DoctorNoService)},
+			with(off, i18n.CheckDaemon, skipped), exitFailure, text(i18n.DoctorNoService)},
 		"other service": {false, func(c *fakeComputer) {
 			c.service = wiresock.ServiceInfo{Exists: true, Running: true, Command: `x -config ` + otherConfig}
-		}, with(with(off, i18n.CheckNetworkDNS, skipped), i18n.CheckGuard, skipped), exitFailure, otherConfig},
+		}, with(with(off, i18n.CheckNetworkDNS, skipped), i18n.CheckDaemon, skipped), exitFailure, otherConfig},
 		"service unreadable": {false, func(c *fakeComputer) { c.fail["service"], c.service = broken, wiresock.ServiceInfo{} },
-			with(off, i18n.CheckGuard, skipped), exitFailure, "broken"},
+			with(off, i18n.CheckDaemon, skipped), exitFailure, "broken"},
 		"no configuration": {true, func(c *fakeComputer) { c.config, c.works = nil, "none" },
 			map[i18n.Key]string{i18n.CheckConfig: problem, i18n.CheckWarp: problem, i18n.CheckDiscord: skipped},
 			exitFailure, text(i18n.DoctorNoConfig)},
@@ -472,6 +474,7 @@ func TestRemove(t *testing.T) {
 		"WireSock gone":      {func(c *fakeComputer) { c.client = false }, "y\n", exitOK, true, false, text(i18n.RemoveDone)},
 		"uninstall fails":    {func(c *fakeComputer) { c.fail["uninstall WireSock"] = &wiresock.UninstallError{Code: 1} }, "y\ny\n", exitFailure, false, true, "0x1"},
 		"service is stuck":   {func(c *fakeComputer) { c.fail["remove service"] = errors.New("stuck") }, "y\nn\n", exitFailure, false, true, "stuck"},
+		"daemon is stuck":    {func(c *fakeComputer) { c.fail["remove daemon"] = errors.New("stuck") }, "y\nn\n", exitFailure, false, true, "stuck"},
 		"declined":           {func(*fakeComputer) {}, "n\n", exitFailure, false, false, text(i18n.RemoveDeclined)},
 		"nothing was set up": {func(c *fakeComputer) { *c = *newComputer() }, "", exitOK, true, false, text(i18n.RemoveNothing)},
 	}
@@ -489,7 +492,7 @@ func TestRemove(t *testing.T) {
 				t.Error("the other program's service was changed")
 			}
 			switch {
-			case code == exitOK && (c.HasFiles() || c.guard || c.state != nil || c.service.Uses(fakeConfig)):
+			case code == exitOK && (c.HasFiles() || c.daemon || c.state != nil || c.service.Uses(fakeConfig)):
 				t.Errorf("something is left: %+v", c)
 			case code == exitFailure && c.state == nil:
 				t.Error("a failed removal forgot who installed WireSock")

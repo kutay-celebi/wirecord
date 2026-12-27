@@ -8,6 +8,8 @@ schema: spec-driven
 #   context: |
 #     Designs and tasks must cover Windows, macOS, and Linux
 #     Write all artifacts in Spanish
+context: |
+  Do not do virtual machine (VM) testing. Do not write VM trials into tasks or verification steps, and do not run tests in a VM when applying a change.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.

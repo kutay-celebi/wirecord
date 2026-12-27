@@ -23,15 +23,21 @@ func openTray(signedIn bool) func(*app) error {
 	return func(a *app) error {
 		a.useWindows("")
 		if signedIn {
-			if state, err := a.computer.ReadState(); err == nil && state.ManualStart {
-				a.view = quietView{a.view}
+			// Windows runs this for every user of the computer.
+			state, err := a.computer.ReadState()
+			if user, _, _ := a.computer.Users(); err != nil || user.SID != state.TargetSID {
+				return nil
+			}
+			if state.ManualStart {
+				a.view, a.quiet = quietView{a.view}, true
 				return down(a)
 			}
 		}
 		labels := tray.Labels{
-			Reconnect: a.lang.Text(i18n.TrayReconnect),
-			Autostart: a.lang.Text(i18n.TrayAutostart),
-			Close:     a.lang.Text(i18n.TrayClose),
+			Reconnect:  a.lang.Text(i18n.TrayReconnect),
+			Disconnect: a.lang.Text(i18n.TrayDisconnect),
+			Autostart:  a.lang.Text(i18n.TrayAutostart),
+			Close:      a.lang.Text(i18n.TrayClose),
 		}
 		events := make(chan tray.Event, 8)
 		return a.runTray(labels, events, func(show func(tray.Look)) {
@@ -112,6 +118,8 @@ func (t *trayApp) handle(event tray.Event) (quit bool) {
 	switch event {
 	case tray.Reconnect:
 		t.connect(false)
+	case tray.Disconnect:
+		t.work(i18n.TrayStopping, t.stop)
 	case tray.Opened:
 		if t.refresh(); t.look.State != tray.Connected {
 			t.connect(false)
@@ -123,17 +131,18 @@ func (t *trayApp) handle(event tray.Event) (quit bool) {
 		}
 		t.work(i18n.TraySaving, func() error { return t.asAdministrator(name) })
 	case tray.Close:
-		closed := t.work(i18n.TrayClosing, func() error {
-			if err := down(t.app); !errors.Is(err, errNotInstalled) {
-				return err
-			}
-			return nil // There is no tunnel to stop.
-		})
-		return closed && !t.openedAgain()
+		return t.work(i18n.TrayClosing, t.stop) && !t.openedAgain()
 	case tray.Quit:
 		return true
 	}
 	return false
+}
+
+func (t *trayApp) stop() error {
+	if err := down(t.app); !errors.Is(err, errNotInstalled) {
+		return err
+	}
+	return nil // There is no tunnel to stop.
 }
 
 // openedAgain connects when the user has opened wirecord while it was closing.
@@ -150,8 +159,8 @@ func (t *trayApp) connect(quiet bool) {
 	t.flush = false
 	if quiet {
 		loud := t.view
-		t.view = quietView{loud}
-		defer func() { t.view = loud }()
+		t.view, t.quiet = quietView{loud}, true
+		defer func() { t.view, t.quiet = loud, false }()
 	}
 	t.work(i18n.TrayConnecting, func() error { return up(t.app) })
 }
@@ -179,6 +188,7 @@ func (t *trayApp) refresh() {
 	service, err := t.ownService()
 	switch {
 	case err == nil && service.Running:
+		look.Disconnect = true
 		if !t.known || time.Since(t.checkedAt) >= checkInterval {
 			t.startCheck()
 		}

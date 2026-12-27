@@ -5,17 +5,18 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"net"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"wirecord/internal/daemon"
 	"wirecord/internal/discord"
 	"wirecord/internal/elevate"
 	"wirecord/internal/i18n"
 	"wirecord/internal/probe"
 	"wirecord/internal/profile"
-	"wirecord/internal/schedule"
 	"wirecord/internal/store"
 	"wirecord/internal/warp/warptest"
 	"wirecord/internal/wiresock"
@@ -49,20 +50,25 @@ type fakeComputer struct {
 	entries      bool
 	trayOpen     bool
 	dialogs      *fakeDialogs // For the process with administrator rights.
-	guard        bool
-	tasksOf      string // The user who may start tasks.
-	results      map[string]store.Result
-	locked       bool // By another wirecord process.
+	daemon       bool
+	daemonRuns   bool
+	daemonUser   string // The user who may send it commands.
+	locked       bool   // By another wirecord process.
 
 	works   profile.Masking // The masking that reaches WARP.
 	discord probe.Discord
 	dns     probe.DNS
-	offline bool
+	twice   bool // Another network adapter answers with a wrong address.
+	rule    bool // Windows asks for Discord's names only through the tunnel.
+	offline bool // The network does not lead to the internet.
+	noNet   bool // There is no network at all.
 
 	pausedAtStop bool // Whether the state said so at the last stop.
 
-	started []string // Tasks.
-	hung    bool     // Tasks start but do nothing.
+	otherDesktop bool // Another user is signed in.
+
+	asked int  // Commands that the daemon took.
+	hung  bool // The daemon takes commands but does nothing.
 
 	fail    map[string]error // By name of the change.
 	changes []string
@@ -76,7 +82,6 @@ func newComputer() *fakeComputer {
 		works:      profile.Plain,
 		discord:    probe.DiscordOK,
 		dns:        probe.DNSCorrect,
-		results:    map[string]store.Result{},
 		fail:       map[string]error{},
 	}
 }
@@ -89,11 +94,12 @@ func ownService(running bool) wiresock.ServiceInfo {
 func installed(t *testing.T, running bool) *fakeComputer {
 	t.Helper()
 	c := newComputer()
-	c.client, c.prepared, c.program, c.guard, c.entries = true, true, true, true, true
+	c.client, c.prepared, c.program, c.entries = true, true, true, true
+	c.daemon, c.daemonRuns = true, true
 	c.state = &store.State{TargetSID: userSID, Masking: string(profile.Plain), InstalledWiresock: true}
 	c.Data = []byte(warptest.Account)
 	c.config = []byte("[Interface]\r\nMTU = 1280\r\n\r\n[Peer]\r\n")
-	c.service = ownService(running)
+	c.service, c.rule = ownService(running), running
 	return c
 }
 
@@ -168,10 +174,16 @@ func (c *fakeComputer) RemoveFiles() error {
 
 func (c *fakeComputer) ProgramPath() string { return fakeProgram }
 func (c *fakeComputer) InstallProgram() error {
+	if c.daemonRuns {
+		return errors.New("the program is in use")
+	}
 	c.program, c.different = true, false
 	return c.change("install program")
 }
 func (c *fakeComputer) RemoveProgram() error {
+	if c.daemonRuns {
+		return errors.New("the program is in use")
+	}
 	err := c.change("remove program")
 	c.program = err != nil
 	return err
@@ -200,6 +212,9 @@ func (c *fakeComputer) CloseTray() (bool, error) {
 func (c *fakeComputer) OpenTray() error {
 	if !c.program {
 		return fs.ErrNotExist
+	}
+	if c.otherDesktop {
+		return errOtherDesktop
 	}
 	c.trayOpen = true
 	return nil
@@ -255,44 +270,78 @@ func (c *fakeComputer) SetAutomaticStart(on bool) error {
 	return err
 }
 
-func (c *fakeComputer) InstallTasks(userSID string) error {
-	c.guard, c.tasksOf = true, userSID
-	return c.change("install tasks")
-}
-func (c *fakeComputer) RemoveTasks() error {
-	c.guard, c.tasksOf = false, ""
-	return c.change("remove tasks")
-}
-
-// StartTask runs the task to its end, with SYSTEM's rights.
-func (c *fakeComputer) StartTask(name string) error {
-	if c.tasksOf != c.running.SID {
-		return errors.New("access denied")
+func (c *fakeComputer) InstallDaemon() error {
+	if err := c.change("install daemon"); err != nil {
+		return err
 	}
-	c.started = append(c.started, name)
+	c.daemon, c.daemonUser = true, c.state.TargetSID
+	return c.StartDaemon()
+}
+func (c *fakeComputer) StartDaemon() error {
+	c.daemonRuns = c.daemon && c.program
+	return nil
+}
+func (c *fakeComputer) StopDaemon() (bool, error) {
+	wasRunning := c.daemonRuns
+	c.daemonRuns = false
+	return wasRunning, c.fail["stop daemon"]
+}
+func (c *fakeComputer) RemoveDaemon() error {
+	if err := c.change("remove daemon"); err != nil {
+		return err
+	}
+	c.daemon, c.daemonRuns, c.daemonUser = false, false, ""
+	return nil
+}
+func (c *fakeComputer) DaemonRunning() (bool, error)   { return c.daemonRuns, c.fail["daemon"] }
+func (c *fakeComputer) RunDaemon(daemon.Service) error { return errors.New("not used") }
+
+// DialDaemon runs the real other side in this process, with SYSTEM's rights.
+func (c *fakeComputer) DialDaemon() (io.ReadWriteCloser, error) {
+	if !c.daemonRuns || c.daemonUser != c.running.SID {
+		return nil, errors.New("access denied")
+	}
+	c.asked++
+	client, server := net.Pipe()
 	if c.hung {
-		return nil
+		go func() { _, _ = io.Copy(io.Discard, server) }()
+		return client, nil
 	}
-	c.admin = true
-	defer func() { c.admin = false }()
-	newApp("xx", input(""), io.Discard, io.Discard, c).run([]string{schedule.CommandPrefix + name})
-	return nil
+	go newApp("xx", input(""), io.Discard, io.Discard, asSystem{c}).answer(server)
+	return client, nil
 }
-func (c *fakeComputer) ReadResult(task string) store.Result { return c.results[task] }
-func (c *fakeComputer) WriteResult(task string, result store.Result) error {
-	c.results[task] = result
-	return nil
-}
-func (c *fakeComputer) HasGuard() bool { return c.guard }
-func (c *fakeComputer) Online() bool   { return !c.offline }
 
+type asSystem struct{ *fakeComputer }
+
+func (asSystem) Elevated() bool { return true }
+
+// Online runs in the daemon, which the tunnel covers.
+func (c *fakeComputer) Online() bool {
+	return !c.offline && !c.noNet && (!c.service.Running || c.warpWorks())
+}
+func (c *fakeComputer) HasNetwork() bool { return !c.noNet }
+
+func (c *fakeComputer) SetDiscordDNS(on bool) (bool, error) {
+	if err := c.fail["set DNS rule"]; err != nil {
+		return false, err
+	}
+	changed := c.rule != on
+	c.rule = on
+	return changed, nil
+}
 func (c *fakeComputer) FlushDNS() error { return c.change("flush") }
 func (c *fakeComputer) Check() (probe.Result, error) {
-	want, _ := profile.WithMasking(c.config, c.works)
-	if c.service.Running && want != nil && bytes.Equal(want, c.config) {
+	if c.warpWorks() {
+		if c.twice && !c.rule {
+			return probe.Result{Warp: probe.WarpOn, Discord: probe.DiscordDNS}, c.fail["check"]
+		}
 		return probe.Result{Warp: probe.WarpOn, Discord: c.discord}, c.fail["check"]
 	}
 	return probe.Result{Warp: probe.WarpFailed, Discord: probe.DiscordSkipped}, c.fail["check"]
+}
+func (c *fakeComputer) warpWorks() bool {
+	want, _ := profile.WithMasking(c.config, c.works)
+	return c.service.Running && want != nil && bytes.Equal(want, c.config)
 }
 func (c *fakeComputer) NetworkDNS(tunnelOn bool) probe.DNS {
 	if tunnelOn {

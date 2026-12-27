@@ -100,6 +100,18 @@ func Online(ctx context.Context) bool {
 	return err == nil
 }
 
+// HasNetwork reports whether Windows knows a way to the internet. It sends
+// nothing: connecting a UDP socket only looks up the route.
+func HasNetwork() bool {
+	for _, address := range []string{"1.1.1.1:443", "[2606:4700:4700::1111]:443"} {
+		if conn, err := net.Dial("udp", address); err == nil {
+			_ = conn.Close()
+			return true
+		}
+	}
+	return false
+}
+
 func (c checker) tunnel(ctx context.Context) Result {
 	warp := c.warp(ctx)
 	if warp != WarpOn {

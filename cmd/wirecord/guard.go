@@ -21,58 +21,74 @@ const (
 )
 
 // guard protects the internet of other programs. The tunnel carries all DNS
-// queries, so nothing can be resolved while WARP cannot be reached. Windows
-// runs it as SYSTEM, from a copy that the tunnel does not cover: otherwise its
-// own look at the internet would go into the dead tunnel.
-func guard(networkChanged bool) func(*app) error {
-	return func(a *app) error {
-		c := a.computer
-		service, err := a.ownService()
-		if err != nil {
-			return err
-		}
-		release, err := c.Lock(0)
-		if errors.Is(err, store.ErrLocked) {
-			return nil // The other command knows better what the user wants.
-		}
-		if err != nil {
-			return err
-		}
-		defer release()
-
-		state, err := c.ReadState()
-		if err != nil {
-			return err
-		}
-		if service, err = a.ownService(); err != nil {
-			return err
-		}
-		if service.Running {
-			return a.watch(state)
-		}
-		due := networkChanged || time.Since(state.PausedAt) >= retryAfter
-		// A tunnel that is off but not paused was stopped by the user.
-		if state.PausedAt.IsZero() || !due || c.State() == wiresock.AppConnected {
-			return nil
-		}
-		return a.retry(state)
+// queries, so nothing can be resolved while WARP cannot be reached.
+func (a *app) guard(networkChanged bool) error {
+	c := a.computer
+	service, err := a.ownService()
+	if err != nil {
+		return err
 	}
+	release, err := c.Lock(0)
+	if errors.Is(err, store.ErrLocked) {
+		return nil // The other command knows better what the user wants.
+	}
+	if err != nil {
+		return err
+	}
+	defer release()
+
+	state, err := c.ReadState()
+	if err != nil {
+		return err
+	}
+	if service, err = a.ownService(); err != nil {
+		return err
+	}
+	if service.Running {
+		return a.watch(state)
+	}
+	due := networkChanged || time.Since(state.PausedAt) >= retryAfter
+	// A tunnel that is off but not paused was stopped by the user.
+	if state.PausedAt.IsZero() || !due || c.State() == wiresock.AppConnected {
+		// The tunnel may have ended without wirecord, such as with the computer.
+		_, err := c.SetDiscordDNS(false)
+		return err
+	}
+	return a.retry(state)
 }
 
 // watch pauses a running tunnel that has lost WARP. Without any internet it
 // keeps the tunnel, which connects by itself when the internet is back.
 func (a *app) watch(state store.State) error {
+	if !a.computer.HasNetwork() {
+		return nil
+	}
 	result, err := probe.Wait(connectLimit, a.computer.Check)
 	if err != nil {
 		return err
 	}
 	if result.Warp == probe.WarpOn {
-		return a.resume(state)
+		return errors.Join(a.resume(state), a.keepDiscordDNS())
 	}
-	if !a.computer.Online() {
-		return nil
+	// The tunnel covers this program too, so it sees the internet only while
+	// the tunnel is off.
+	if err := a.pause(state); err != nil || a.computer.Online() {
+		return err
 	}
-	return a.pause(state)
+	if err := startTunnel(a.computer); err != nil {
+		return err // The tunnel stays paused, so it is tried again.
+	}
+	state.PausedAt = time.Time{}
+	return a.computer.WriteState(state)
+}
+
+// keepDiscordDNS brings the rule back when something else has removed it.
+func (a *app) keepDiscordDNS() error {
+	changed, err := a.computer.SetDiscordDNS(true)
+	if err != nil || !changed {
+		return err
+	}
+	return a.computer.FlushDNS()
 }
 
 func (a *app) retry(state store.State) error {
@@ -88,7 +104,7 @@ func (a *app) retry(state store.State) error {
 // stopped by the user and would never be tried again.
 func (a *app) pause(state store.State) error {
 	state.PausedAt = time.Now()
-	return errors.Join(a.computer.WriteState(state), a.computer.StopService())
+	return errors.Join(a.computer.WriteState(state), stopTunnel(a.computer))
 }
 
 // resume forgets an earlier pause.

@@ -1,9 +1,14 @@
 // Package desktop connects wirecord to the Windows desktop: how it was opened,
-// its Start menu shortcut and its entry in the list of installed apps.
+// its Start menu shortcut and its entries in the lists of installed apps and
+// startup apps.
 package desktop
 
 // RemoveCommand is the hidden wirecord command behind the list of installed apps.
 const RemoveCommand = "remove-window"
+
+// LogonCommand is the hidden wirecord command that Windows runs when a user
+// signs in.
+const LogonCommand = "tray-logon"
 
 // ownConsoleBuild is the first Windows that opens no console window for
 // wirecord, because it knows the consoleAllocationPolicy of the manifest.
