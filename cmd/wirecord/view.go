@@ -16,9 +16,14 @@ type message func(i18n.Lang) string
 
 // view shows what a command says and asks its questions.
 type view interface {
+	// step says which part of a longer work begins.
+	step(number, total int, name i18n.Key)
+	// show says what is being done, or what was done.
 	show(message)
 	// note is for something the user should not miss.
 	note(message)
+	// done is for the result that the user has waited for.
+	done(message)
 	fail(message)
 	ask(question message) (bool, error)
 	// close removes what is still on the screen.
@@ -45,9 +50,15 @@ type terminal struct {
 	errOut io.Writer
 }
 
+func (t *terminal) step(number, total int, name i18n.Key) {
+	fmt.Fprintln(t.out, t.lang.Text(i18n.SetupStep, number, total, name))
+}
+
 func (t *terminal) show(m message) { fmt.Fprintln(t.out, m(t.lang)) }
 
 func (t *terminal) note(m message) { t.show(m) }
+
+func (t *terminal) done(m message) { t.show(m) }
 
 func (t *terminal) fail(m message) { fmt.Fprintln(t.errOut, t.lang.Text(i18n.ErrorPrefix, m(t.lang))) }
 

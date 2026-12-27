@@ -76,8 +76,11 @@ type daemonView struct {
 
 func (v daemonView) show(m message) { v.send(m(v.lang), false) }
 func (v daemonView) note(m message) { v.send(m(v.lang), false) }
+func (v daemonView) done(m message) { v.send(m(v.lang), false) }
 func (v daemonView) fail(m message) { v.send(m(v.lang), true) }
 func (daemonView) close()           {}
+
+func (daemonView) step(int, int, i18n.Key) {} // The daemon does nothing that has steps.
 
 func (daemonView) ask(message) (bool, error) {
 	return false, errors.New("the wirecord service cannot ask questions")

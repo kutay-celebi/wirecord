@@ -7,10 +7,11 @@ import (
 	"unicode/utf8"
 )
 
-var link = regexp.MustCompile(`https://[^\s<>"]*[^\s<>".,;:]`)
+// Link finds web addresses, without the punctuation after them.
+var Link = regexp.MustCompile(`https://[^\s<>"]*[^\s<>".,;:]`)
 
 // withLinks marks web addresses so that they can be clicked.
-func withLinks(text string) string { return link.ReplaceAllString(text, `<a href="$0">$0</a>`) }
+func withLinks(text string) string { return Link.ReplaceAllString(text, `<a href="$0">$0</a>`) }
 
 // longestHeading keeps whole paragraphs out of the large font of a heading.
 const longestHeading = 80

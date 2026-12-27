@@ -5,23 +5,36 @@ description: Windows'ta yalnızca Discord uygulamasını Cloudflare WARP üzerin
 
 wirecord, Windows'ta yalnızca Discord uygulamasını Cloudflare WARP üzerinden bağlar. Tarayıcın, oyunların ve diğer programların normal bağlantını kullanmaya devam eder.
 
-:::note[Henüz yayımlanmış bir sürüm yok]
-Denemek için `wirecord.exe` dosyasını [kendin derleyebilirsin](https://github.com/kutay-celebi/wirecord/blob/main/CONTRIBUTING.md).
-:::
-
 ## Kurulum
 
-1. `wirecord.exe` dosyasına çift tıkla ve kurulumu onayla.
-2. Windows izin istediğinde **Evet**'i seç. Bu izin yalnızca kurulum, güncelleme ve kaldırma sırasında istenir.
-3. Soruları yanıtla. WireSock'un lisansı ve Cloudflare'ın şartları için onayın gerekir.
+1. [Son sürümün sayfasından](https://github.com/kutay-celebi/wirecord/releases/latest) `wirecord.exe` dosyasını indir.
+2. Dosyaya çift tıkla ve kurulumu onayla. "Windows kişisel bilgisayarınızı korudu" uyarısı çıkarsa [aşağıdaki nota](#windows-uyarı-gösterirse) bak.
+3. Windows izin istediğinde **Evet**'i seç. Bu izni yalnızca kurarken, güncellerken ve kaldırırken görürsün.
+4. Soruları yanıtla. Devam etmek için WireSock'un lisansını ve Cloudflare'ın şartlarını kabul etmen gerekiyor.
 
-"wirecord hazır" penceresini gördüğünde kurulum bitmiştir. İkon saatin yanında belirir. Görmüyorsan oradaki **^** okuna tıkla.
+Hangi adımda olduğunu, neyin indirilip kurulduğunu kurulum penceresinden izleyebilirsin. Ekran okuyucu veya yüksek karşıtlık kullanıyorsan bunun yerine Windows'un kendi pencereleri açılır.
 
-Kurulum yarıda kalırsa wirecord'u tekrar aç, kaldığı yerden devam eder. Windows 11 24H2 öncesinde açılışta kısa süre siyah bir pencere görünebilir, bu normaldir.
+Pencerede "wirecord hazır" yazınca kurulum bitti demektir. İkon saatin yanına gelir, göremezsen oradaki **^** okuna tıkla.
+
+Kurulum yarıda kalırsa wirecord'u tekrar aç, kaldığı yerden devam eder. Windows 11 24H2'den eski sürümlerde wirecord açılırken kısa bir an siyah bir pencere görebilirsin, bu normal.
+
+### Windows uyarı gösterirse
+
+`wirecord.exe` dijital olarak imzalı değil. Bu yüzden SmartScreen, dosyayı ilk açtığında "Windows kişisel bilgisayarınızı korudu" diyebilir. Dosyayı wirecord'un [GitHub sayfasından](https://github.com/kutay-celebi/wirecord/releases/latest) indirdiysen **Ek bilgi**'ye, sonra **Yine de çalıştır**'a tıkla. Başka bir yerden geldiyse açma, GitHub'dan yeniden indir.
+
+### İndirdiğin dosyayı doğrulama
+
+Dosyanın yayımlananla aynı olduğundan emin olmak istersen aynı sayfadan `checksums.txt` dosyasını da indir. İkisinin olduğu klasörde PowerShell aç ve şunu çalıştır:
+
+```powershell
+(Get-FileHash .\wirecord.exe).Hash -eq (-split (Get-Content .\checksums.txt))[0]
+```
+
+`True` yazarsa dosya aynı. `False` yazarsa dosyayı açma, yeniden indir.
 
 ## Kullanım
 
-Saatin yanındaki ikon tünelin durumunu gösterir: bağlı, bağlantı yok, duraklatıldı, kapalı veya işlem sürüyor. Durumu yazıyla görmek için ikonun üzerine gel. İkona tıklayınca açılan menüde şunlar var:
+Saatin yanındaki ikon tünelin bağlı, bağlantısız, duraklatılmış veya kapalı olduğunu ya da bir işlemin sürdüğünü gösterir. Üzerine gelince durum yazıyla da çıkar. Tıklarsan bir menü açılır:
 
 | Seçenek            | Ne yapar?                                                                       |
 | ------------------ | ------------------------------------------------------------------------------- |
@@ -30,24 +43,24 @@ Saatin yanındaki ikon tünelin durumunu gösterir: bağlı, bağlantı yok, dur
 | **Başlangıçta aç** | wirecord'un bilgisayarla birlikte açılıp açılmayacağını belirler. Açık gelir    |
 | **Kapat**          | Tüneli durdurur ve ikonu kaldırır                                               |
 
-Bağlantıyı menüdeki kabloyla da açıp kapatabilirsin. Fişe veya diske tıkla ya da fişi tutup çek, sonra geri tak.
+Menüdeki kablo da çalışır. Fişe veya diske tıklayınca ya da fişi tutup çekince bağlantı kesilir, aynı şekilde geri takabilirsin.
 
-Kapattığın wirecord'u Başlat menüsünden yeniden açabilirsin, tünel de onunla başlar. **Başlangıçta aç** işaretliyse bilgisayar yeniden başladığında kendiliğinden de açılır.
+wirecord'u kapattıysan Başlat menüsünden yeniden aç, tünel de onunla başlar. **Başlangıçta aç** işaretliyse bilgisayarı yeniden başlattığında kendiliğinden açılır.
 
-Bir şey çalışmıyorsa [Sorun giderme](../troubleshooting/) sayfasına bak. Terminal kullanmak istersen komutlar [Ayrıntılar](../details/#terminal-komutları) sayfasında.
+Bir şey çalışmıyorsa [Sorun giderme](../troubleshooting/) sayfasına bak. Terminali tercih ediyorsan komutlar [Ayrıntılar](../details/#terminal-komutları) sayfasında.
 
 ## Güncelleme
 
-Yeni `wirecord.exe` dosyasına çift tıkla ve değiştirmeyi onayla. WARP hesabın ve ayarların korunur.
+[Yeni sürümü](https://github.com/kutay-celebi/wirecord/releases/latest) indir, `wirecord.exe` dosyasına çift tıkla ve eskisinin yerine geçmesini onayla. WARP hesabın ve ayarların olduğu gibi kalır.
 
 ## Kaldırma
 
-Windows ayarlarında yüklü uygulamalar listesini aç, **wirecord**'u bul ve kaldır. İndirdiğin dosyayı silmek wirecord'u kaldırmaz.
+Windows ayarlarındaki yüklü uygulamalar listesinden **wirecord**'u bul ve kaldır. İndirdiğin dosyayı silmen yetmez.
 
-wirecord'un kurdukları ve bilgisayarındaki WARP hesabı silinir. WireSock'u wirecord kurduysa onu da kaldırmak isteyip istemediğini sorar. Cloudflare'daki cihaz kaydı silinmez, çünkü wirecord'un bunun için bir yolu yok.
+Bu işlem wirecord'un kurduklarını ve bilgisayarındaki WARP hesabını siler. WireSock'u da wirecord kurduysa onu kaldırmak isteyip istemediğin sorulur. Cihazının Cloudflare'daki kaydı ise durur, wirecord onu silemiyor.
 
 ## Bilmen gerekenler
 
-- **DNS sorguları:** Tünel açıkken tüm programların şifrelenmemiş DNS sorguları, yani site adlarının adrese çevrilmesi, Cloudflare'dan geçer.
-- **WireSock lisansı:** wirecord, tünel için [WireSock](https://wiresock.net/) kullanır. WireSock yalnızca kişisel, eğitim ve kâr amacı gütmeyen kullanım için ücretsizdir. Koşullar [lisans sayfasındadır](https://wiresock.net/license/wiresock_eula).
-- **Resmi olmayan WARP kaydı:** wirecord Cloudflare'ın ürünü değildir. WARP hesabını [wgcf](https://github.com/ViRb3/wgcf) projesinin kullandığı resmi olmayan yolla açar. Cloudflare bunu değiştirirse wirecord çalışmayabilir.
+- Tünel açıkken bütün programların şifrelenmemiş DNS sorguları Cloudflare'dan geçer. Bilgisayarın, site adlarının adresini bu sorgularla bulur.
+- Tünel [WireSock](https://wiresock.net/) ile çalışır. WireSock yalnızca kişisel, eğitim ve kâr amacı gütmeyen kullanım için ücretsiz, koşulları [lisans sayfasında](https://wiresock.net/license/wiresock_eula) yazıyor.
+- wirecord, Cloudflare'ın ürünü değil. WARP hesabını [wgcf](https://github.com/ViRb3/wgcf) projesiyle aynı şekilde, resmi olmayan bir yoldan açar. Cloudflare bunu değiştirirse wirecord çalışmayabilir.

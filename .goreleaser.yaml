@@ -34,3 +34,6 @@ release:
   draft: true
   replace_existing_draft: true
   prerelease: auto
+  extra_files:
+    - glob: LICENSE
+    - glob: THIRD_PARTY_NOTICES.txt

@@ -1,6 +1,6 @@
 # Derleme ve geliştirme
 
-Linux veya WSL üzerinde [mise](https://mise.jdx.dev/) gerekir. Doğru Go ve Node sürümlerini mise kurar.
+Projeyi Linux'ta veya WSL'de derleyebilirsin. Önce [mise](https://mise.jdx.dev/) kur, doğru Go ve Node sürümlerini o indirir.
 
 ## Uygulama
 
@@ -9,15 +9,17 @@ mise install
 mise run build
 ```
 
-Sonuç, proje klasöründeki `wirecord.exe` dosyasıdır. Testler:
+`wirecord.exe` proje klasöründe oluşur. Testleri çalıştırmak için:
 
 ```sh
 mise exec -- go test ./...
 ```
 
-Exe'nin ikonu, manifesti ve dosya özellikleri `cmd/wirecord/rsrc_windows_amd64.syso` dosyasındadır. `winres` klasöründe veya `assets/wirecord.ico` dosyasında bir şey değiştirirsen `mise run resources` ile yeniden üret. Yayımlanan exe'nin özelliklerine sürüm numarasını GoReleaser yazar, yerel derlemede `dev` görünür.
+Exe'nin ikonu, manifesti ve dosya özellikleri `cmd/wirecord/rsrc_windows_amd64.syso` dosyasındadır. `winres` klasöründe veya `assets/wirecord.ico` dosyasında bir şey değiştirirsen bu dosyayı `mise run resources` ile yeniden üret. Yayımlanan exe'ye sürüm numarasını GoReleaser yazar, kendi derlediğinde `dev` görürsün.
 
-Kod kontrolü ve formatlama:
+Exe'nin içindeki yazılımların ve fontların lisansları `THIRD_PARTY_NOTICES.txt` dosyasında. Bir Go bağımlılığını veya fontu değiştirince onu da `mise run notices` ile yenile, dosya eski kalırsa CI hata verir.
+
+Kodu kontrol etmek ve formatlamak için:
 
 ```sh
 mise run lint
@@ -28,9 +30,9 @@ mise run fmt
 
 ## Sürüm yayımlama
 
-Kullanıcıyı etkileyen her değişikliği, kodla aynı commit'te [CHANGELOG.md](CHANGELOG.md) dosyasındaki `Unreleased` bölümüne yaz. Sürüm çıkarırken:
+Kullanıcının fark edeceği her değişikliği, kodla aynı commit'te [CHANGELOG.md](CHANGELOG.md) dosyasındaki `Unreleased` bölümüne yaz. Sürüm çıkarırken:
 
-1. `CHANGELOG.md` içinde `## [Unreleased]` satırının altına `## [0.1.0] - 2026-12-27` biçiminde yeni bir başlık ekle. Biriken notlar bu başlığın altında kalır.
+1. `CHANGELOG.md` içinde `## [Unreleased]` satırının altına `## [0.1.0] - 2026-12-27` biçiminde yeni bir başlık ekle. Böylece biriken notlar yeni sürümün altına geçer.
 2. Değişikliği PR ile `main` dalına al, sonra tag'i oluştur ve gönder:
 
    ```sh
@@ -38,12 +40,12 @@ Kullanıcıyı etkileyen her değişikliği, kodla aynı commit'te [CHANGELOG.md
    git push origin v0.1.0
    ```
 
-3. GitHub Actions lint ve testleri çalıştırır, `wirecord.exe` ve `checksums.txt` dosyalarıyla taslak bir sürüm açar. Tag'deki sürümün notu yoksa durur.
+3. GitHub Actions lint ve testleri çalıştırır, `wirecord.exe`, `checksums.txt` ve lisans dosyalarıyla taslak bir sürüm açar. `CHANGELOG.md` içinde bu sürümün notu yoksa durur.
 4. Taslaktaki exe'yi Windows'ta dene, sonra taslağı GitHub'da yayımla.
 
-`v0.1.0-rc.1` gibi bir tag ön sürüm oluşturur ve `CHANGELOG.md` içinde kendi başlığını ister. Yayımlanmış bir sürümün tag'ini değiştirme, düzeltmeyi yeni bir sürümle çıkar.
+Ön sürüm için `v0.1.0-rc.1` gibi bir tag kullan. Onun da `CHANGELOG.md` içinde kendi başlığı olmalı. Yayımladığın bir sürümün tag'ini sonradan değiştirme, düzeltmeyi yeni bir sürümle çıkar.
 
-Dosyaları yayımlamadan `dist` klasöründe üretmek için:
+Sürüm dosyalarını yayımlamadan görmek istersen şu komut hepsini `dist` klasörüne koyar:
 
 ```sh
 mise run snapshot
@@ -51,7 +53,7 @@ mise run snapshot
 
 ## Kullanıcı belgeleri
 
-Site [Starlight](https://starlight.astro.build/) ile üretilir. Türkçe sayfalar `docs/src/content/docs` klasöründe, İngilizceleri aynı dosya adıyla `en` alt klasöründedir. Bir sayfayı değiştirince iki dili de güncelle. Yerelde görmek için:
+Belgeler sitesi [Starlight](https://starlight.astro.build/) kullanıyor. Türkçe sayfalar `docs/src/content/docs` klasöründe, İngilizceleri aynı adlarla `en` alt klasöründe. Birini değiştirirsen diğerini de güncelle. Siteyi kendi bilgisayarında açmak için:
 
 ```sh
 cd docs
@@ -59,4 +61,4 @@ mise exec -- npm ci
 mise exec -- npm run dev
 ```
 
-`main` dalında `docs/` değişince GitHub Actions siteyi yayımlar.
+`docs/` içindeki bir değişiklik `main` dalına girince GitHub Actions siteyi yayımlar.

@@ -1,11 +1,15 @@
 package main
 
 import (
+	"io"
+
 	"wirecord/internal/daemon"
 	"wirecord/internal/i18n"
 )
 
-// How the process with administrator rights talks to the user.
+// How the process with administrator rights talks to the user: it writes for the
+// terminal of the first process, or sends what the first process shows in its
+// windows.
 const (
 	inTerminal = "terminal"
 	inWindows  = "windows"
@@ -44,13 +48,14 @@ func (a *app) asAdministrator(name string, args ...string) error {
 	if a.quiet {
 		return daemon.ErrSilent
 	}
-	mode := inTerminal
+	a.print(i18n.AdminNotice)
+	command := func(mode string) []string { return append([]string{string(a.lang), mode, name}, args...) }
 	if a.windowed {
-		mode = inWindows
-	} else {
-		a.print(i18n.AdminNotice)
+		return relayTo(a.view, func(in io.Reader, out io.Writer) (int, error) {
+			return a.computer.Elevate(command(inWindows), in, out, io.Discard)
+		})
 	}
-	code, err := a.computer.Elevate(append([]string{string(a.lang), mode, name}, args...), a.in, a.out, a.errOut)
+	code, err := a.computer.Elevate(command(inTerminal), a.in, a.out, a.errOut)
 	if err != nil {
 		return err
 	}
@@ -72,11 +77,8 @@ func (a *app) runPrivileged(args []string) int {
 	}
 	a.lang = i18n.Match(args[0])
 	if args[1] == inWindows {
-		hint := i18n.Key("")
-		if args[2] == "setup" {
-			hint = i18n.SetupRetry
-		}
-		a.useWindows(hint)
+		a.view = newRemoteView(a.lang, a.in, a.out)
+		a.windowed = true
 	} else {
 		a.useTerminal(a.in, a.out, a.errOut)
 	}

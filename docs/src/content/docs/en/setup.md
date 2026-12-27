@@ -5,49 +5,62 @@ description: Connect only the Discord app on Windows through Cloudflare WARP.
 
 wirecord connects only the Discord app on Windows through Cloudflare WARP. Your browser, games and other programs keep using your normal connection.
 
-:::note[No release yet]
-To try it, you can [build `wirecord.exe` yourself](https://github.com/kutay-celebi/wirecord/blob/main/CONTRIBUTING.md) (instructions in Turkish).
-:::
-
 ## Setup
 
-1. Double-click `wirecord.exe` and confirm the setup.
-2. Choose **Yes** when Windows asks for permission. It asks only during setup, updates and removal.
-3. Answer the questions. WireSock's license and Cloudflare's terms need your approval.
+1. Download `wirecord.exe` from the [latest release](https://github.com/kutay-celebi/wirecord/releases/latest).
+2. Double-click the file and confirm the setup. If you see "Windows protected your PC", read [the note below](#if-windows-shows-a-warning).
+3. Choose **Yes** when Windows asks for permission. You only see this when you install, update or remove wirecord.
+4. Answer the questions. To continue, you have to accept WireSock's license and Cloudflare's terms.
 
-Setup is done when you see the "wirecord is ready" window. The icon appears next to the clock. If you don't see it, click the **^** arrow there.
+The setup window shows which step you are on and what is being downloaded or installed. If you use a screen reader or high contrast, you get standard Windows dialogs instead.
 
-If setup stops halfway, open wirecord again. It continues where it left off. Before Windows 11 24H2, a black window may appear briefly when wirecord opens. This is normal.
+When the window says "wirecord is ready", you're done. The icon appears next to the clock. If you can't see it, click the **^** arrow there.
+
+If setup stops halfway, open wirecord again and it picks up where it left off. On versions older than Windows 11 24H2, you may see a black window for a moment when wirecord opens. That's normal.
+
+### If Windows shows a warning
+
+`wirecord.exe` is not digitally signed, so SmartScreen may say "Windows protected your PC" when you first open it. If you downloaded the file from wirecord's [GitHub page](https://github.com/kutay-celebi/wirecord/releases/latest), click **More info**, then **Run anyway**. If it came from somewhere else, don't open it, and get it from GitHub instead.
+
+### Checking the file you downloaded
+
+To make sure your file is the same as the published one, download `checksums.txt` from the same page too. Open PowerShell in the folder that has both files and run this:
+
+```powershell
+(Get-FileHash .\wirecord.exe).Hash -eq (-split (Get-Content .\checksums.txt))[0]
+```
+
+If it prints `True`, the files match. If it prints `False`, don't open the file. Download it again.
 
 ## Usage
 
-The icon next to the clock shows the state of the tunnel: connected, no connection, paused, off or busy. Point at the icon to read the state. Click it to open a menu with these options:
+The icon next to the clock shows whether the tunnel is connected, has no connection, is paused, off or busy. Point at it to read the state in words. Click it to open the menu:
 
 | Option              | What it does                                                         |
 | ------------------- | -------------------------------------------------------------------- |
 | **Reconnect**       | Starts the tunnel again. Shown only while the tunnel is not working  |
-| **Disconnect**      | Stops the tunnel, the icon stays. Shown only while the tunnel is on  |
+| **Disconnect**      | Stops the tunnel but keeps the icon. Shown only while the tunnel is on  |
 | **Open at startup** | Sets whether wirecord opens with the computer. It is on at first     |
 | **Close**           | Stops the tunnel and removes the icon                                |
 
-The cable in the menu also turns the connection off and on. Click the plug or the disk, or pull the plug out and put it back.
+The cable in the menu works too. Click the plug or the disk, or drag the plug out, to disconnect. Connect it again the same way.
 
-You can open wirecord again from the Start menu, and the tunnel starts with it. If **Open at startup** is on, wirecord also opens by itself after a restart.
+If you closed wirecord, open it again from the Start menu and the tunnel starts with it. With **Open at startup** on, it also opens by itself after a restart.
 
-If something does not work, see [Troubleshooting](../troubleshooting/). If you prefer the terminal, the commands are on the [Details](../details/#terminal-commands) page.
+If something doesn't work, see [Troubleshooting](../troubleshooting/). If you prefer the terminal, the commands are on the [Details](../details/#terminal-commands) page.
 
 ## Updating
 
-Double-click the new `wirecord.exe` and confirm the replacement. Your WARP account and settings are kept.
+Download the [new version](https://github.com/kutay-celebi/wirecord/releases/latest), double-click `wirecord.exe` and confirm that it should replace the old one. You keep your WARP account and settings.
 
 ## Removal
 
-Open the list of installed apps in the Windows settings, find **wirecord** and uninstall it. Deleting the downloaded file does not remove wirecord.
+Find **wirecord** in the list of installed apps in the Windows settings and uninstall it. Deleting the file you downloaded is not enough.
 
-This removes what wirecord installed and deletes the WARP account from your computer. If wirecord installed WireSock, it asks whether to remove that too. Cloudflare keeps its record of this device, because wirecord has no way to delete it.
+This removes what wirecord installed and deletes the WARP account from your computer. If wirecord also installed WireSock, it asks whether you want to remove that too. Cloudflare still has a record of your device, which wirecord can't delete.
 
 ## Good to know
 
-- **DNS queries:** While the tunnel is on, the unencrypted DNS queries of all programs go through Cloudflare. These are the lookups that turn site names into addresses.
-- **WireSock license:** wirecord uses [WireSock](https://wiresock.net/) for the tunnel. WireSock is free only for personal, educational and non-profit use. See the [license](https://wiresock.net/license/wiresock_eula).
-- **Unofficial WARP registration:** wirecord is not a Cloudflare product. It opens the WARP account in the same unofficial way as the [wgcf](https://github.com/ViRb3/wgcf) project. If Cloudflare changes this, wirecord may stop working.
+- While the tunnel is on, unencrypted DNS queries from all your programs go through Cloudflare. Your computer uses these to find the address behind a site name.
+- The tunnel runs on [WireSock](https://wiresock.net/), which is free only for personal, educational and non-profit use. The terms are in its [license](https://wiresock.net/license/wiresock_eula).
+- wirecord is not a Cloudflare product. It opens the WARP account the same unofficial way the [wgcf](https://github.com/ViRb3/wgcf) project does, so it may stop working if Cloudflare changes something there.

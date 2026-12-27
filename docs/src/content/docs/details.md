@@ -3,11 +3,11 @@ title: Ayrıntılar
 description: Terminal komutları, otomatik koruma, izinler ve dosyalar.
 ---
 
-wirecord'u kullanmak için bu sayfayı okuman gerekmez.
+wirecord'u kullanmak için bu sayfayı okumana gerek yok.
 
 ## Terminal komutları
 
-Her şeyi terminalden de yapabilirsin. Kurulumdan önce `wirecord.exe` dosyasının olduğu klasörde, sonra `C:\Program Files\wirecord` klasöründe normal bir terminal aç.
+Her şeyi terminalden de yapabilirsin, yönetici olarak açman gerekmez. Terminali kurulumdan önce `wirecord.exe` dosyasının olduğu klasörde, kurulumdan sonra `C:\Program Files\wirecord` klasöründe aç.
 
 | Komut                | Ne yapar?                      |
 | -------------------- | ------------------------------ |
@@ -19,25 +19,25 @@ Her şeyi terminalden de yapabilirsin. Kurulumdan önce `wirecord.exe` dosyasın
 | `.\wirecord remove`  | wirecord'u kaldırır            |
 | `.\wirecord version` | wirecord'un sürümünü gösterir  |
 
-`down` ile durdurulan tünel, **Başlangıçta aç** işaretliyse bilgisayar yeniden başladığında açılır. İşaretli değilse sen açana kadar kapalı kalır.
+Tüneli `down` ile durdurduysan ve **Başlangıçta aç** işaretliyse bilgisayar yeniden başladığında tünel de açılır. İşaretli değilse sen açana kadar kapalı kalır.
 
 ## Otomatik koruma
 
-Tünel açıkken DNS sorguları WARP'tan geçer. WARP'a ulaşılamayan bir ağda bu yüzden hiçbir program siteleri adıyla açamaz. wirecord bunu önlemek için bilgisayar açılınca, ağa bağlanınca ve 2 dakikada bir kısa bir kontrol yapar. Kontrolü, kurulumun eklediği `wirecord` adlı Windows servisi yürütür.
+Tünel açıkken DNS sorguları WARP'tan geçer. Bağlandığın ağda WARP'a ulaşılamıyorsa hiçbir program siteleri adıyla açamaz. Sen internetsiz kalma diye wirecord bilgisayar açılınca, bir ağa bağlanınca ve 2 dakikada bir kısa bir kontrol yapar. Bu işi kurulumda eklenen `wirecord` adlı Windows servisi görür.
 
-- İnternet varken WARP'a ulaşılamıyorsa tünel duraklatılır. Diğer programlar en geç 3 dakika içinde normale döner, Discord ise engelli kalabilir.
-- Duraklatılan tünel, yeni bir ağa bağlanınca ve 30 dakikada bir yeniden denenir. Her denemede DNS yaklaşık 15 saniye kesilebilir.
-- İkonun menüsünden veya `.\wirecord down` ile kapattığın tünel bu yolla başlatılmaz.
+- İnternet var ama WARP'a ulaşılamıyorsa servis tüneli duraklatır. Diğer programların en geç 3 dakika içinde düzelir, Discord ise engelli kalabilir.
+- Duraklattığı tüneli yeni bir ağa bağlandığında ve 30 dakikada bir yeniden dener. Her denemede DNS yaklaşık 15 saniye kesilebilir.
+- İkonun menüsünden veya `.\wirecord down` ile tüneli kendin kapattıysan ona dokunmaz.
 
-Kontroller `cloudflare.com` ve `discord.com` adreslerine kısa istekler gönderir.
+Kontrol sırasında `cloudflare.com` ve `discord.com` adreslerine kısa istekler gider.
 
 ## DNS kuralı
 
-Tünel açıkken wirecord, Windows'a yalnızca Discord adlarını Cloudflare'a (`1.1.1.1`) sormasını söyler. Böylece Discord, bilgisayar iki ağa birden bağlıyken de doğru adresi bulur. Tünel kapanınca kural silinir. Ağ bağdaştırıcılarının DNS ayarları değişmez.
+Tünel açıkken wirecord, Windows'a yalnızca Discord adlarını Cloudflare'a (`1.1.1.1`) sormasını söyler. Böylece bilgisayarın iki ağa birden bağlı olsa da Discord doğru adresi bulur. Tünel kapanınca bu kural silinir. Ağ bağdaştırıcılarının DNS ayarlarına dokunulmaz.
 
 ## Yönetici izni
 
-Kurulum, güncelleme ve kaldırma yönetici izni ister. Tüneli açıp kapatmak, kurulumu yapan kullanıcı için izin istemez, çünkü bu işlemleri `wirecord` servisi yapar. Bilgisayardaki başka bir kullanıcı bu işlemlerde izin penceresi görür. `status` ve `doctor` izin istemez ve hiçbir şeyi değiştirmez.
+Kurulum, güncelleme ve kaldırma yönetici izni ister. wirecord'u sen kurduysan tüneli açıp kapatırken izin sorulmaz, çünkü bunu `wirecord` servisi yapar. Aynı bilgisayardaki başka bir kullanıcı ise izin penceresi görür. `status` ve `doctor` kimseden izin istemez, hiçbir şeyi de değiştirmez.
 
 ## Dosyalar
 
@@ -49,10 +49,10 @@ Kurulum, güncelleme ve kaldırma yönetici izni ister. Tüneli açıp kapatmak,
 
 İndirdiğin `wirecord.exe` dosyasını kurulumdan sonra silebilirsin.
 
-`wirecord` Görev Yöneticisi'ndeki başlangıç uygulamalarında da görünür. Onu orada kapatırsan ikon oturum açılınca gelmez, ama tünel **Başlangıçta aç** seçimine göre açılmaya devam eder.
+Görev Yöneticisi'ndeki başlangıç uygulamalarında da `wirecord` adını görürsün. Orada kapatırsan oturum açtığında ikon gelmez, ama tünel yine **Başlangıçta aç** seçimine göre açılır.
 
 :::caution
-`private` klasöründeki dosyaları kimseyle paylaşma. Hesabının gizli anahtarını içerirler.
+`private` klasöründeki dosyaları kimseyle paylaşma. İçlerinde hesabının gizli anahtarı var.
 :::
 
 ## Çıkış kodları
@@ -63,8 +63,8 @@ Kurulum, güncelleme ve kaldırma yönetici izni ister. Tüneli açıp kapatmak,
 | `1` | İşlem başarısız      |
 | `2` | Komut yanlış yazılmış |
 
-`status` yalnızca Discord WARP üzerinden bağlanabiliyorsa `0` döndürür, `doctor` ise hiçbir sorun bulmazsa.
+`status` yalnızca Discord WARP üzerinden bağlanabiliyorsa `0` döndürür. `doctor` ise yalnızca hiç sorun bulmazsa `0` döndürür.
 
 ## Dil ve sürüm
 
-Çıktı, Windows Türkçe ise Türkçe, değilse İngilizcedir. wirecord, WireSock 3.10.1 ile denendi.
+Windows'un Türkçeyse wirecord da Türkçe konuşur, değilse İngilizce. WireSock 3.10.1 ile denendi.

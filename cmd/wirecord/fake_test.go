@@ -34,6 +34,7 @@ type fakeComputer struct {
 	warptest.Files
 	admin    bool
 	declined bool // The user says no in the Windows window.
+	crash    bool // The process with administrator rights ends at once.
 	running  discord.User
 
 	hasDiscord   bool
@@ -49,7 +50,6 @@ type fakeComputer struct {
 	different    bool // The program is not the running one.
 	entries      bool
 	trayOpen     bool
-	dialogs      *fakeDialogs // For the process with administrator rights.
 	daemon       bool
 	daemonRuns   bool
 	daemonUser   string // The user who may send it commands.
@@ -118,16 +118,11 @@ func (c *fakeComputer) Elevate(args []string, in io.Reader, out, errOut io.Write
 	c.admin = true
 	defer func() { c.admin = false }()
 	// The administrator's own language must not matter.
-	other := newApp("xx", input(readAll(in)), out, errOut, c)
-	if c.dialogs != nil {
-		other.dialogs = c.dialogs
+	other := newApp("xx", in, out, errOut, c)
+	if c.crash {
+		return 9, nil
 	}
 	return other.runPrivileged(args), nil
-}
-
-func readAll(r io.Reader) string {
-	data, _ := io.ReadAll(r)
-	return string(data)
 }
 
 func (c *fakeComputer) Users() (running, signedIn discord.User, err error) {
@@ -223,7 +218,10 @@ func (c *fakeComputer) OpenTray() error {
 func (c *fakeComputer) Find() (wiresock.Client, bool, error) {
 	return wiresock.Client{Path: "client", Version: "3.10.1.0"}, c.client, c.fail["find"]
 }
-func (c *fakeComputer) Install() error {
+func (c *fakeComputer) Install(report func(wiresock.Stage)) error {
+	for _, stage := range []wiresock.Stage{wiresock.Searching, wiresock.Downloading, wiresock.Installing} {
+		report(stage)
+	}
 	err := c.change("install WireSock")
 	c.client = err == nil
 	return err

@@ -15,7 +15,6 @@ export const text = {
     other: "English",
     notes: [
       "Tünel açıkken tüm programların DNS sorguları da tünelden geçer.",
-      "Henüz yayımlanmış bir sürüm yok.",
     ],
   },
   en: {
@@ -34,7 +33,6 @@ export const text = {
     other: "Türkçe",
     notes: [
       "While the tunnel is on, the DNS queries of all programs go through it too.",
-      "There is no release yet.",
     ],
   },
 };

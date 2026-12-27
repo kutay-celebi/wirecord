@@ -29,10 +29,13 @@ func explain(lang i18n.Lang, err error) string {
 		noDiscord *discordError
 		check     *probe.RunError
 		step      *stepError
+		ended     *endedError
 	)
 	switch {
 	case errors.As(err, &step):
 		return lang.Text(i18n.SetupStopped, step.name, explain(lang, step.err))
+	case errors.As(err, &ended):
+		return lang.Text(i18n.ElevatedEnded, ended.code)
 	case errors.Is(err, errNotInstalled):
 		return lang.Text(i18n.NotInstalled)
 	case errors.Is(err, store.ErrLocked):

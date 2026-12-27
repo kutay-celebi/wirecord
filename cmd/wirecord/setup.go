@@ -27,6 +27,9 @@ type stepError struct {
 func (e *stepError) Error() string { return string(e.name) + ": " + e.err.Error() }
 func (e *stepError) Unwrap() error { return e.err }
 
+// setupSteps are the parts of setupPrivileged.
+var setupSteps = []i18n.Key{i18n.StepFiles, i18n.StepWiresock, i18n.StepAccount, i18n.StepService, i18n.StepConnect}
+
 func setup(a *app) error {
 	a.print(i18n.DNSNotice)
 	return setupTunnel(a)
@@ -96,11 +99,9 @@ func setupPrivileged(a *app, args []string) (err error) {
 		client     wiresock.Client
 		connection warp.Connection
 	)
-	steps := []struct {
-		name i18n.Key
-		run  func() error
-	}{
-		{i18n.StepFiles, func() error {
+	steps := map[i18n.Key]func() error{
+		i18n.StepFiles: func() error {
+			a.print(i18n.FilesCopying)
 			unlock, err := a.lock()
 			if err != nil {
 				return err
@@ -119,21 +120,42 @@ func setupPrivileged(a *app, args []string) (err error) {
 				return err
 			}
 			// From here on wirecord can be opened and removed without this file.
-			return errors.Join(c.InstallProgram(), c.InstallEntries())
-		}},
-		{i18n.StepWiresock, func() (err error) {
-			installed := false
-			if client, installed, err = wiresock.Ensure(c, a.acceptWiresock); err != nil || !installed {
+			if err := errors.Join(c.InstallProgram(), c.InstallEntries()); err != nil {
 				return err
 			}
+			a.print(i18n.FilesReady)
+			return nil
+		},
+		i18n.StepWiresock: func() (err error) {
+			installed := false
+			if client, installed, err = wiresock.Ensure(c, a.acceptWiresock, a.printStage); err != nil {
+				return err
+			}
+			if !installed {
+				a.print(i18n.WiresockFound, client.Version)
+				return nil
+			}
+			a.print(i18n.WiresockInstalled, client.Version)
 			state.InstalledWiresock = true
 			return c.WriteState(state)
-		}},
-		{i18n.StepAccount, func() (err error) {
-			connection, err = warp.Open(c, a.acceptTerms)
+		},
+		i18n.StepAccount: func() (err error) {
+			a.print(i18n.AccountChecking)
+			result := i18n.AccountKept
+			connection, err = warp.Open(c, func() (bool, error) {
+				accepted, err := a.acceptTerms()
+				if accepted {
+					a.print(i18n.AccountOpening)
+					result = i18n.AccountOpened
+				}
+				return accepted, err
+			})
+			if err == nil {
+				a.print(result)
+			}
 			return err
-		}},
-		{i18n.StepService, func() error {
+		},
+		i18n.StepService: func() error {
 			service, err := c.Service()
 			if err != nil {
 				return err
@@ -144,6 +166,7 @@ func setupPrivileged(a *app, args []string) (err error) {
 			if err := a.releaseApp(c); err != nil {
 				return err
 			}
+			a.print(i18n.ServicesInstalling)
 			folders, err := a.discordFolders(state.TargetSID)
 			if err != nil {
 				return err
@@ -159,17 +182,32 @@ func setupPrivileged(a *app, args []string) (err error) {
 			if err := c.InstallService(client, !state.ManualStart); err != nil {
 				return err
 			}
-			return c.InstallDaemon()
-		}},
-		{i18n.StepConnect, func() error { return a.start(state) }},
+			if err := c.InstallDaemon(); err != nil {
+				return err
+			}
+			a.print(i18n.ServicesReady)
+			return nil
+		},
+		i18n.StepConnect: func() error {
+			a.print(i18n.ConnectWaiting)
+			return a.start(state)
+		},
 	}
-	for i, step := range steps {
-		a.print(i18n.SetupStep, i+1, len(steps), step.name)
-		if err := step.run(); err != nil {
-			return &stepError{step.name, err}
+	for i, name := range setupSteps {
+		a.view.step(i+1, len(setupSteps), name)
+		if err := steps[name](); err != nil {
+			return &stepError{name, err}
 		}
 	}
 	return nil
+}
+
+func (a *app) printStage(stage wiresock.Stage) {
+	a.print(map[wiresock.Stage]i18n.Key{
+		wiresock.Searching:   i18n.WiresockSearching,
+		wiresock.Downloading: i18n.WiresockDownloading,
+		wiresock.Installing:  i18n.WiresockInstalling,
+	}[stage])
 }
 
 func (a *app) discordFolders(sid string) ([]string, error) {

@@ -1,5 +1,5 @@
 // Package tray shows wirecord's icon and menu in the notification area of
-// Windows.
+// Windows, and the setup window, which looks like the menu.
 package tray
 
 import "errors"
