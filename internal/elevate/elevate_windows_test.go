@@ -33,6 +33,16 @@ func child(channel string, args []string) int {
 	if args[0] == "no input" {
 		return 4
 	}
+	if args[0] == "dialogue" {
+		lines := bufio.NewReader(in)
+		for i := range 3 {
+			fmt.Fprintf(out, "question %d\n", i)
+			if answer, _ := lines.ReadString('\n'); answer != fmt.Sprintf("answer %d\n", i) {
+				return 7
+			}
+		}
+		return 0
+	}
 	fmt.Fprintf(out, "Çağrı %q? ", args)
 	lines := bufio.NewReader(in)
 	answer, _ := lines.ReadString('\n')
@@ -69,6 +79,24 @@ func TestServeKeepsTheTerminal(t *testing.T) {
 	}
 	if want := `answer "evet\n", then "more"`; errOut.String() != want {
 		t.Errorf("errOut = %q", &errOut)
+	}
+}
+
+// The windows of the setup answer a question only after it has arrived.
+func TestServeCarriesADialogue(t *testing.T) {
+	in, answers := io.Pipe()
+	questions, out := io.Pipe()
+	go func() {
+		lines := bufio.NewReader(questions)
+		for i := range 3 {
+			if question, _ := lines.ReadString('\n'); question != fmt.Sprintf("question %d\n", i) {
+				t.Errorf("question %q", question)
+			}
+			fmt.Fprintf(answers, "answer %d\n", i)
+		}
+	}()
+	if code, err := serve(start(t), []string{"dialogue"}, in, out, io.Discard); code != 0 || err != nil {
+		t.Errorf("code %d, %v", code, err)
 	}
 }
 

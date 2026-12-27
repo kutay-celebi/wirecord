@@ -15,7 +15,9 @@ To try it, you can [build `wirecord.exe` yourself](https://github.com/kutay-cele
 2. Choose **Yes** when Windows asks for permission. It asks only during setup, updates and removal.
 3. Answer the questions. WireSock's license and Cloudflare's terms need your approval.
 
-Setup is done when you see the "wirecord is ready" window. The icon appears next to the clock. If you don't see it, click the **^** arrow there.
+The setup window shows the steps from start to finish: which one is running, what is being downloaded and what was installed. With a screen reader or high contrast, the windows of Windows itself are used instead.
+
+Setup is done when the window says "wirecord is ready". The icon appears next to the clock. If you don't see it, click the **^** arrow there.
 
 If setup stops halfway, open wirecord again. It continues where it left off. Before Windows 11 24H2, a black window may appear briefly when wirecord opens. This is normal.
 

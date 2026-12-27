@@ -15,7 +15,9 @@ Denemek için `wirecord.exe` dosyasını [kendin derleyebilirsin](https://github
 2. Windows izin istediğinde **Evet**'i seç. Bu izin yalnızca kurulum, güncelleme ve kaldırma sırasında istenir.
 3. Soruları yanıtla. WireSock'un lisansı ve Cloudflare'ın şartları için onayın gerekir.
 
-"wirecord hazır" penceresini gördüğünde kurulum bitmiştir. İkon saatin yanında belirir. Görmüyorsan oradaki **^** okuna tıkla.
+Kurulum penceresi adımları baştan sona gösterir: hangi adımın sürdüğünü, ne indirildiğini ve ne kurulduğunu oradan izleyebilirsin. Ekran okuyucu veya yüksek karşıtlık açıkken bunun yerine Windows'un kendi pencereleri kullanılır.
+
+Pencerede "wirecord hazır" yazdığında kurulum bitmiştir. İkon saatin yanında belirir. Görmüyorsan oradaki **^** okuna tıkla.
 
 Kurulum yarıda kalırsa wirecord'u tekrar aç, kaldığı yerden devam eder. Windows 11 24H2 öncesinde açılışta kısa süre siyah bir pencere görünebilir, bu normaldir.
 

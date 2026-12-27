@@ -23,7 +23,7 @@ func (f *fakeInstaller) Find() (Client, bool, error) {
 	return Client{Path: "client", Version: "3.10.1.0"}, true, nil
 }
 
-func (f *fakeInstaller) Install() error {
+func (f *fakeInstaller) Install(func(Stage)) error {
 	f.installs++
 	f.installed = f.err == nil && !f.broken
 	return f.err
@@ -48,7 +48,7 @@ func TestEnsure(t *testing.T) {
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			asked := 0
-			client, installed, err := Ensure(&test.system, answer(test.accept, &asked))
+			client, installed, err := Ensure(&test.system, answer(test.accept, &asked), nil)
 			if !errors.Is(err, test.err) || installed != test.installed {
 				t.Errorf("installed = %t, err = %v", installed, err)
 			}
@@ -65,7 +65,7 @@ func TestEnsure(t *testing.T) {
 func TestEnsureChecksThatTheClientExists(t *testing.T) {
 	asked := 0
 	var failure *InstallError
-	if _, installed, err := Ensure(&fakeInstaller{broken: true}, answer(true, &asked)); installed || !errors.As(err, &failure) {
+	if _, installed, err := Ensure(&fakeInstaller{broken: true}, answer(true, &asked), nil); installed || !errors.As(err, &failure) {
 		t.Errorf("installed = %t, err = %v", installed, err)
 	}
 }

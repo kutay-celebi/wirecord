@@ -40,15 +40,25 @@ type Client struct {
 }
 
 // Installer finds and installs the client. Find returns false when it is not
-// installed. Install returns ErrWingetMissing or an InstallError.
+// installed. Install returns ErrWingetMissing or an InstallError. It reports
+// every stage that it reaches.
 type Installer interface {
 	Find() (Client, bool, error)
-	Install() error
+	Install(report func(Stage)) error
 }
+
+// Stage is how far an installation is.
+type Stage int
+
+const (
+	Searching Stage = iota
+	Downloading
+	Installing
+)
 
 // Ensure returns the client and whether this call installed it. It installs
 // only after acceptLicense returns true.
-func Ensure(system Installer, acceptLicense func() (bool, error)) (client Client, installed bool, err error) {
+func Ensure(system Installer, acceptLicense func() (bool, error), report func(Stage)) (client Client, installed bool, err error) {
 	client, found, err := system.Find()
 	if err != nil || found {
 		return client, false, err
@@ -60,7 +70,7 @@ func Ensure(system Installer, acceptLicense func() (bool, error)) (client Client
 	if !accepted {
 		return Client{}, false, ErrLicenseDeclined
 	}
-	if err := system.Install(); err != nil {
+	if err := system.Install(report); err != nil {
 		return Client{}, false, err
 	}
 	client, found, err = system.Find()

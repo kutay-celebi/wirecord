@@ -36,12 +36,12 @@ func TestWingetRunsFromItsPackage(t *testing.T) {
 
 func TestReal1Install(t *testing.T) {
 	requireRealTest(t)
-	client, installed, err := Ensure(Windows{}, func() (bool, error) { return true, nil })
+	client, installed, err := Ensure(Windows{}, func() (bool, error) { return true, nil }, func(stage Stage) { t.Logf("stage %d", stage) })
 	t.Logf("client = %+v, installed now = %t", client, installed)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, installed, err := Ensure(Windows{}, func() (bool, error) { t.Error("asked again"); return false, nil }); installed || err != nil {
+	if _, installed, err := Ensure(Windows{}, func() (bool, error) { t.Error("asked again"); return false, nil }, nil); installed || err != nil {
 		t.Errorf("second call: installed = %t, err = %v", installed, err)
 	}
 }

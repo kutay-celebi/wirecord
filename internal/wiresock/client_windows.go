@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 	"unsafe"
 
@@ -40,12 +42,13 @@ func (Windows) Find() (Client, bool, error) {
 	return Client{Path: path, Version: version}, true, nil
 }
 
-func (Windows) Install() error {
+func (Windows) Install(report func(Stage)) error {
 	winget, err := wingetPath()
 	if err != nil {
 		return err
 	}
-	_, err = run(installTimeout, winget, "install", "--id", packageID, "--exact", "--source", "winget",
+	report(Searching)
+	err = runInto(&wingetOutput{report: report}, installTimeout, winget, "install", "--id", packageID, "--exact", "--source", "winget",
 		"--silent", "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity")
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {
@@ -128,16 +131,23 @@ func programFile(name string) (string, error) {
 
 // run returns the standard output. A failed command returns an exec.ExitError.
 func run(timeout time.Duration, name string, args ...string) (string, error) {
+	var out strings.Builder
+	err := runInto(&out, timeout, name, args...)
+	return out.String(), err
+}
+
+func runInto(out io.Writer, timeout time.Duration, name string, args ...string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	command := exec.CommandContext(ctx, name, args...)
 	command.SysProcAttr = &windows.SysProcAttr{HideWindow: true}
 	command.WaitDelay = time.Second
-	out, err := command.Output()
+	command.Stdout = out
+	err := command.Run()
 	if ctx.Err() != nil {
-		return "", fmt.Errorf("%s took too long: %w", filepath.Base(name), ctx.Err())
+		return fmt.Errorf("%s took too long: %w", filepath.Base(name), ctx.Err())
 	}
-	return string(out), err
+	return err
 }
 
 func fileVersion(path string) (string, error) {

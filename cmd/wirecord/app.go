@@ -48,7 +48,9 @@ type app struct {
 	windowed bool // There is no terminal.
 	quiet    bool // The user started nothing, so nothing may ask for permission.
 	dialogs  dialogs
-	runTray  func(labels tray.Labels, events chan tray.Event, work func(show func(tray.Look))) error
+	// openSetup returns nil when the setup window cannot be used.
+	openSetup func(look tray.SetupLook) setupWindow
+	runTray   func(labels tray.Labels, events chan tray.Event, work func(show func(tray.Look))) error
 }
 
 // errReported means the output already says what is wrong.

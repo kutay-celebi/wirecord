@@ -44,7 +44,6 @@ func (d *fakeDialogs) Close()              { d.open-- }
 // inWindowsOn runs what a double click or the list of installed apps starts.
 func inWindowsOn(c *fakeComputer, lang i18n.Lang, run func(*app) error, answers ...bool) (int, *fakeDialogs) {
 	d := &fakeDialogs{answers: answers}
-	c.dialogs = d
 	a := newApp(lang, input(""), nil, nil, c)
 	a.dialogs = d
 	a.useWindows(i18n.SetupRetry)

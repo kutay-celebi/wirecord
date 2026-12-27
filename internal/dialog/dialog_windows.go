@@ -208,7 +208,7 @@ func notify(handle, notification, _, l, id uintptr) uintptr {
 			w.created(handle)
 		}
 	case hyperlinkClicked:
-		openLink(windows.UTF16PtrToString(*(**uint16)(unsafe.Pointer(&l))))
+		OpenLink(windows.UTF16PtrToString(*(**uint16)(unsafe.Pointer(&l))))
 	}
 	return 0
 }
@@ -235,10 +235,10 @@ func bringToFront(handle uintptr) {
 	}
 }
 
-// openLink lets Explorer open the browser. A browser started from here would
+// OpenLink lets Explorer open the browser. A browser started from here would
 // get the administrator rights of this process.
-func openLink(address string) {
-	if link.FindString(address) != address {
+func OpenLink(address string) {
+	if Link.FindString(address) != address {
 		return
 	}
 	if folder, err := windows.GetSystemWindowsDirectory(); err == nil {

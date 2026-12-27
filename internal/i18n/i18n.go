@@ -74,12 +74,28 @@ const (
 	TargetDeclined      Key = "error.target_declined"
 	DiscordMissing      Key = "setup.discord_missing"
 	SetupStep           Key = "setup.step"
+	StepAdmin           Key = "setup.step_admin"
 	StepFiles           Key = "setup.step_files"
 	StepWiresock        Key = "setup.step_wiresock"
 	StepAccount         Key = "setup.step_account"
 	StepService         Key = "setup.step_service"
 	StepConnect         Key = "setup.step_connect"
+	FilesCopying        Key = "setup.files_copying"
+	FilesReady          Key = "setup.files_ready"
+	WiresockSearching   Key = "setup.wiresock_searching"
+	WiresockDownloading Key = "setup.wiresock_downloading"
+	WiresockInstalling  Key = "setup.wiresock_installing"
+	WiresockInstalled   Key = "setup.wiresock_installed"
+	WiresockFound       Key = "setup.wiresock_found"
+	AccountChecking     Key = "setup.account_checking"
+	AccountOpening      Key = "setup.account_opening"
+	AccountOpened       Key = "setup.account_opened"
+	AccountKept         Key = "setup.account_kept"
+	ServicesInstalling  Key = "setup.services_installing"
+	ServicesReady       Key = "setup.services_ready"
+	ConnectWaiting      Key = "setup.connect_waiting"
 	SetupStopped        Key = "error.setup_stopped"
+	ElevatedEnded       Key = "error.elevated_ended"
 	Connected           Key = "tunnel.connected"
 	ConnectedManual     Key = "tunnel.connected_manual"
 	AlreadyConnected    Key = "tunnel.already_connected"
@@ -157,6 +173,12 @@ const (
 	SetupFinished    Key = "window.setup_done"
 	SetupRetry       Key = "window.setup_retry"
 	UpdateQuestion   Key = "window.update"
+	SetupRunning     Key = "window.setup_running"
+	SetupWaiting     Key = "window.setup_waiting"
+	SetupFailed      Key = "window.setup_failed"
+	ChoiceYes        Key = "window.yes"
+	ChoiceNo         Key = "window.no"
+	ChoiceOK         Key = "window.ok"
 )
 
 var messages = map[Lang]map[Key]string{
@@ -205,7 +227,7 @@ var messages = map[Lang]map[Key]string{
 		MaskingUsed:   "This network blocks plain WireGuard, so wirecord now hides the tunnel with this setting: %s. It is also used after a restart.",
 		ConnectFailed: "The tunnel could not connect to WARP, so it was stopped. Settings tried: %s. wirecord tries again by itself when a network is connected, and every 30 minutes. Check your internet connection, or run wirecord doctor to find the cause.",
 
-		AdminNotice:   "Windows will now ask for administrator rights.",
+		AdminNotice:   "Windows will now ask for administrator rights. Choose Yes in its window.",
 		AdminDeclined: "Administrator rights were not given, so nothing was changed. Run the command again and choose Yes in the Windows window.",
 		NotInstalled:  "wirecord is not set up, or its setup is incomplete. Run wirecord setup.",
 		Locked:        "Another wirecord command is still running. Wait until it finishes, then run the command again.",
@@ -216,12 +238,28 @@ var messages = map[Lang]map[Key]string{
 		TargetDeclined:      "Nothing was changed. Run wirecord setup in a terminal of the user whose Discord should be tunneled.",
 		DiscordMissing:      "The Discord app was not found for this user. Setup continues, and Discord is tunneled once you install it.",
 		SetupStep:           "[%d/%d] %s",
-		StepFiles:           "Preparing files",
-		StepWiresock:        "Checking WireSock",
-		StepAccount:         "Preparing the WARP account",
-		StepService:         "Installing the tunnel service",
-		StepConnect:         "Connecting",
+		StepAdmin:           "Administrator rights",
+		StepFiles:           "Program files",
+		StepWiresock:        "WireSock",
+		StepAccount:         "WARP account",
+		StepService:         "Tunnel service",
+		StepConnect:         "Connection",
+		FilesCopying:        "Copying wirecord to this computer.",
+		FilesReady:          "Copied and added to the Start menu.",
+		WiresockSearching:   "Looking for WireSock with winget.",
+		WiresockDownloading: "Downloading WireSock.",
+		WiresockInstalling:  "Installing WireSock.",
+		WiresockInstalled:   "WireSock %s was installed.",
+		WiresockFound:       "WireSock %s is already installed.",
+		AccountChecking:     "Asking Cloudflare for the connection.",
+		AccountOpening:      "Opening a new WARP account.",
+		AccountOpened:       "A new WARP account was opened.",
+		AccountKept:         "The saved WARP account is used.",
+		ServicesInstalling:  "Installing the services that run the tunnel.",
+		ServicesReady:       "The tunnel service and the wirecord service were installed.",
+		ConnectWaiting:      "Starting the tunnel and waiting for WARP to answer.",
 		SetupStopped:        "Setup stopped at this step: %s. %s",
+		ElevatedEnded:       "The part of wirecord with administrator rights ended unexpectedly (code %d). Open wirecord again.",
 		Connected:           "Discord now goes through Cloudflare WARP. The tunnel also starts with the computer.",
 		ConnectedManual:     "Discord now goes through Cloudflare WARP. The tunnel does not start with the computer.",
 		AlreadyConnected:    "The tunnel is already on and working.",
@@ -299,6 +337,12 @@ var messages = map[Lang]map[Key]string{
 		SetupFinished:    "wirecord is ready\nDiscord now goes through Cloudflare WARP. You can close wirecord from its icon next to the clock and open it again from the Start menu.\n\nDeleting the downloaded file does not remove wirecord. To remove it, open the installed apps in the Windows settings.",
 		SetupRetry:       "To try again, open wirecord again. Finished steps are not repeated.",
 		UpdateQuestion:   "Replace the installed wirecord?\nThis file is different from the wirecord on this computer. Your WARP account and settings stay.",
+		SetupRunning:     "Setting up wirecord",
+		SetupWaiting:     "Your approval is needed",
+		SetupFailed:      "Setup is not finished",
+		ChoiceYes:        "Yes",
+		ChoiceNo:         "No",
+		ChoiceOK:         "OK",
 	},
 	Turkish: {
 		HelpIntro:       "wirecord yalnızca Discord'u Cloudflare WARP üzerinden bağlar.",
@@ -345,7 +389,7 @@ var messages = map[Lang]map[Key]string{
 		MaskingUsed:   "Bu ağ sade WireGuard bağlantısını engellediği için wirecord artık tüneli şu ayarla gizliyor: %s. Bilgisayar yeniden başladığında da bu ayar kullanılır.",
 		ConnectFailed: "Tünel WARP'a bağlanamadığı için durduruldu. Denenen ayarlar: %s. wirecord yeni bir ağa bağlanınca ve 30 dakikada bir kendiliğinden yeniden dener. İnternet bağlantınızı kontrol edin ya da nedeni bulmak için wirecord doctor komutunu çalıştırın.",
 
-		AdminNotice:   "Windows şimdi yönetici izni isteyecek.",
+		AdminNotice:   "Windows şimdi yönetici izni isteyecek. Açılan pencerede Evet'i seçin.",
 		AdminDeclined: "Yönetici izni verilmediği için hiçbir şey değiştirilmedi. Komutu tekrar çalıştırıp Windows'un açtığı pencerede Evet'i seçin.",
 		NotInstalled:  "wirecord kurulu değil ya da kurulumu eksik. wirecord setup komutunu çalıştırın.",
 		Locked:        "Başka bir wirecord komutu hâlâ çalışıyor. Bitmesini bekleyip komutu tekrar çalıştırın.",
@@ -356,12 +400,28 @@ var messages = map[Lang]map[Key]string{
 		TargetDeclined:      "Hiçbir şey değiştirilmedi. wirecord setup komutunu, Discord'u tünellenecek kullanıcının terminalinde çalıştırın.",
 		DiscordMissing:      "Bu kullanıcıda Discord uygulaması bulunamadı. Kurulum devam ediyor, Discord'u kurduğunuzda tünellenecek.",
 		SetupStep:           "[%d/%d] %s",
-		StepFiles:           "Dosyalar hazırlanıyor",
-		StepWiresock:        "WireSock kontrol ediliyor",
-		StepAccount:         "WARP hesabı hazırlanıyor",
-		StepService:         "Tünel servisi kuruluyor",
-		StepConnect:         "Bağlantı kuruluyor",
+		StepAdmin:           "Yönetici izni",
+		StepFiles:           "Program dosyaları",
+		StepWiresock:        "WireSock",
+		StepAccount:         "WARP hesabı",
+		StepService:         "Tünel servisi",
+		StepConnect:         "Bağlantı",
+		FilesCopying:        "wirecord bu bilgisayara kopyalanıyor.",
+		FilesReady:          "Kopyalandı ve Başlat menüsüne eklendi.",
+		WiresockSearching:   "WireSock winget ile aranıyor.",
+		WiresockDownloading: "WireSock indiriliyor.",
+		WiresockInstalling:  "WireSock kuruluyor.",
+		WiresockInstalled:   "WireSock %s kuruldu.",
+		WiresockFound:       "WireSock %s zaten kurulu.",
+		AccountChecking:     "Bağlantı bilgileri Cloudflare'dan alınıyor.",
+		AccountOpening:      "Yeni WARP hesabı açılıyor.",
+		AccountOpened:       "Yeni WARP hesabı açıldı.",
+		AccountKept:         "Kayıtlı WARP hesabı kullanılıyor.",
+		ServicesInstalling:  "Tüneli çalıştıran servisler kuruluyor.",
+		ServicesReady:       "Tünel servisi ve wirecord servisi kuruldu.",
+		ConnectWaiting:      "Tünel başlatılıyor ve WARP'ın yanıtı bekleniyor.",
 		SetupStopped:        "Kurulum şu adımda durdu: %s. %s",
+		ElevatedEnded:       "wirecord'un yönetici izniyle çalışan bölümü beklenmedik şekilde kapandı (kod %d). wirecord'u yeniden açın.",
 		Connected:           "Discord artık Cloudflare WARP üzerinden bağlanıyor. Tünel bilgisayarla birlikte de başlar.",
 		ConnectedManual:     "Discord artık Cloudflare WARP üzerinden bağlanıyor. Tünel bilgisayarla birlikte başlamaz.",
 		AlreadyConnected:    "Tünel zaten açık ve çalışıyor.",
@@ -439,6 +499,12 @@ var messages = map[Lang]map[Key]string{
 		SetupFinished:    "wirecord hazır\nDiscord artık Cloudflare WARP üzerinden bağlanıyor. wirecord'u saatin yanındaki ikonundan kapatabilir, Başlat menüsünden yeniden açabilirsiniz.\n\nİndirdiğiniz dosyayı silmek wirecord'u kaldırmaz. Kaldırmak için Windows ayarlarındaki yüklü uygulamalar listesini açın.",
 		SetupRetry:       "Yeniden denemek için wirecord'u tekrar açın. Tamamlanan adımlar tekrarlanmaz.",
 		UpdateQuestion:   "Kurulu wirecord değiştirilsin mi?\nBu dosya, bilgisayardaki wirecord'dan farklı. WARP hesabınız ve ayarlarınız korunur.",
+		SetupRunning:     "wirecord kuruluyor",
+		SetupWaiting:     "Onayınız gerekiyor",
+		SetupFailed:      "Kurulum tamamlanmadı",
+		ChoiceYes:        "Evet",
+		ChoiceNo:         "Hayır",
+		ChoiceOK:         "Tamam",
 	},
 }
 

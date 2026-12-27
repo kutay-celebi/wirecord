@@ -12,7 +12,6 @@ import (
 
 var (
 	user32   = windows.NewLazySystemDLL("user32.dll")
-	gdi32    = windows.NewLazySystemDLL("gdi32.dll")
 	shcore   = windows.NewLazySystemDLL("shcore.dll")
 	kernel32 = windows.NewLazySystemDLL("kernel32.dll")
 
@@ -31,6 +30,7 @@ var (
 	killTimer            = user32.NewProc("KillTimer")
 	setCapture           = user32.NewProc("SetCapture")
 	releaseCapture       = user32.NewProc("ReleaseCapture")
+	loadIcon             = user32.NewProc("LoadIconW")
 	loadCursor           = user32.NewProc("LoadCursorW")
 	setCursor            = user32.NewProc("SetCursor")
 	getCursorPos         = user32.NewProc("GetCursorPos")
@@ -38,16 +38,10 @@ var (
 	getMonitorInfo       = user32.NewProc("GetMonitorInfoW")
 	trackMouseEvent      = user32.NewProc("TrackMouseEvent")
 	systemParametersInfo = user32.NewProc("SystemParametersInfoW")
-	updateLayeredWindow  = user32.NewProc("UpdateLayeredWindow")
 	createPopupMenu      = user32.NewProc("CreatePopupMenu")
 	appendMenu           = user32.NewProc("AppendMenuW")
 	trackPopupMenu       = user32.NewProc("TrackPopupMenu")
 	destroyMenu          = user32.NewProc("DestroyMenu")
-
-	createCompatibleDC = gdi32.NewProc("CreateCompatibleDC")
-	createDIBSection   = gdi32.NewProc("CreateDIBSection")
-	selectObject       = gdi32.NewProc("SelectObject")
-	deleteObject       = gdi32.NewProc("DeleteObject")
 
 	getDpiForMonitor = shcore.NewProc("GetDpiForMonitor")
 )
@@ -114,20 +108,30 @@ type window struct {
 	lostFocus time.Time
 	stepped   time.Time
 	corner    pixel
-	bitmap    struct {
-		dc, handle uintptr
-		pixels     []uint8
-	}
+	surface   surface
 }
 
 func openWindow(labels Labels, events chan<- Event) (*window, error) {
+	const toolWindow, topmost = 0x80, 0x8
 	w := &window{labels: labels, events: events, done: make(chan struct{})}
-	created := make(chan error)
+	err := startWindow("wirecord-panel", toolWindow|topmost, 0, w.handleMessage, func(handle uintptr) { w.handle = handle })
+	return w, err
+}
+
+// startWindow makes a hidden window without a frame on a thread of its own and
+// runs that thread until the window posts a message to quit. created is called
+// on it.
+func startWindow(class string, extendedStyle, style uintptr,
+	procedure func(handle uintptr, message uint32, w, l uintptr) uintptr, created func(handle uintptr)) error {
+	result := make(chan error)
 	go func() {
 		// The window belongs to the thread that made it.
 		runtime.LockOSThread()
-		err := w.create()
-		created <- err
+		handle, err := createWindow(class, extendedStyle, style, procedure)
+		if err == nil {
+			created(handle)
+		}
+		result <- err
 		if err != nil {
 			return
 		}
@@ -140,19 +144,27 @@ func openWindow(labels Labels, events chan<- Event) (*window, error) {
 			_, _, _ = dispatchMessage.Call(uintptr(unsafe.Pointer(&m)))
 		}
 	}()
-	return w, <-created
+	return <-result
 }
 
-func (w *window) create() error {
-	const (
-		layered, toolWindow, topmost = 0x80000, 0x80, 0x8
-		popup                        = 0x80000000
-	)
-	name, err := windows.UTF16PtrFromString("wirecord-panel")
+func createWindow(className string, extendedStyle, style uintptr,
+	procedure func(handle uintptr, message uint32, w, l uintptr) uintptr) (uintptr, error) {
+	const layered, popup = 0x80000, 0x80000000
+	name, err := windows.UTF16PtrFromString(className)
 	if err != nil {
-		return err
+		return 0, err
+	}
+	// The name that winres/winres.json gives the icon of the program.
+	iconName, err := windows.UTF16PtrFromString("APP")
+	if err != nil {
+		return 0, err
+	}
+	title, err := windows.UTF16PtrFromString("wirecord")
+	if err != nil {
+		return 0, err
 	}
 	instance, _, _ := getModuleHandle.Call(0)
+	icon, _, _ := loadIcon.Call(instance, uintptr(unsafe.Pointer(iconName)))
 	class := struct {
 		size, style                        uint32
 		procedure                          uintptr
@@ -160,22 +172,17 @@ func (w *window) create() error {
 		instance, icon, cursor, background uintptr
 		menu, name                         *uint16
 		smallIcon                          uintptr
-	}{procedure: windows.NewCallback(w.handleMessage), instance: instance, name: name}
+	}{procedure: windows.NewCallback(procedure), instance: instance, icon: icon, name: name}
 	class.size = uint32(unsafe.Sizeof(class))
 	if atom, _, err := registerClassEx.Call(uintptr(unsafe.Pointer(&class))); atom == 0 {
-		return err
+		return 0, err
 	}
-	title, err := windows.UTF16PtrFromString("wirecord")
-	if err != nil {
-		return err
-	}
-	handle, _, err := createWindowEx.Call(layered|toolWindow|topmost, uintptr(unsafe.Pointer(name)),
-		uintptr(unsafe.Pointer(title)), popup, 0, 0, 0, 0, 0, 0, instance, 0)
+	handle, _, err := createWindowEx.Call(layered|extendedStyle, uintptr(unsafe.Pointer(name)),
+		uintptr(unsafe.Pointer(title)), popup|style, 0, 0, 0, 0, 0, 0, instance, 0)
 	if handle == 0 {
-		return err
+		return 0, err
 	}
-	w.handle = handle
-	return nil
+	return handle, nil
 }
 
 // Called from other threads
@@ -230,7 +237,7 @@ func (w *window) handleMessage(handle uintptr, message uint32, wParam, lParam ui
 	switch message {
 	case wmTimer:
 	case wmMouseMove:
-		w.watchPointer()
+		watchPointer(w.handle)
 		w.panel.move(at)
 	case wmMouseLeave:
 		w.panel.leave()
@@ -293,8 +300,36 @@ func (w *window) clicked() {
 }
 
 func (w *window) open() {
+	cursor, free, scale := screenAtCursor()
+	if w.panel == nil {
+		w.panel = newPanel(w.labels, scale, func(event Event) { go func() { w.events <- event }() })
+	} else if w.panel.canvas.scale != scale {
+		w.panel.canvas = newCanvas(windowWidth, windowHeight, scale)
+	}
+	size := w.panel.canvas.image.Rect.Size()
+	if !w.surface.prepare(size.X, size.Y) {
+		return
+	}
+
+	var icon float64
+	var below bool
+	w.corner, icon, below = place(cursor, free, scale)
+	w.panel.setLook(w.currentLook())
+	w.panel.open(icon, below, !hasAnimations())
+	w.visible, w.stepped = true, time.Now()
+	w.paint()
+	const withoutFocus = 8
+	_, _, _ = showWindow.Call(w.handle, withoutFocus)
+	_, _, _ = setForegroundWindow.Call(w.handle)
+	if !w.panel.still {
+		_, _, _ = setTimer.Call(w.handle, 1, timerMilliseconds, 0)
+	}
+}
+
+// screenAtCursor returns the part of the screen that the taskbar leaves free and
+// the scale that the user has chosen for the screen.
+func screenAtCursor() (cursor pixel, free rectangle, scale float64) {
 	const nearest = 2
-	var cursor pixel
 	_, _, _ = getCursorPos.Call(uintptr(unsafe.Pointer(&cursor)))
 	monitor, _, _ := monitorFromPoint.Call(*(*uintptr)(unsafe.Pointer(&cursor)), nearest)
 	info := struct {
@@ -306,31 +341,7 @@ func (w *window) open() {
 	_, _, _ = getMonitorInfo.Call(monitor, uintptr(unsafe.Pointer(&info)))
 	dpi, dpiY := uint32(96), uint32(96)
 	_, _, _ = getDpiForMonitor.Call(monitor, 0, uintptr(unsafe.Pointer(&dpi)), uintptr(unsafe.Pointer(&dpiY)))
-
-	scale := float64(dpi) / 96
-	if w.panel == nil {
-		w.panel = newPanel(w.labels, scale, func(event Event) { go func() { w.events <- event }() })
-	} else if w.panel.canvas.scale != scale {
-		w.panel.canvas = newCanvas(windowWidth, windowHeight, scale)
-	}
-	size := w.panel.canvas.image.Rect.Size()
-	if !w.prepareBitmap(size.X, size.Y) {
-		return
-	}
-
-	var icon float64
-	var below bool
-	w.corner, icon, below = place(cursor, info.work, scale)
-	w.panel.setLook(w.currentLook())
-	w.panel.open(icon, below, !hasAnimations())
-	w.visible, w.stepped = true, time.Now()
-	w.paint()
-	const withoutFocus = 8
-	_, _, _ = showWindow.Call(w.handle, withoutFocus)
-	_, _, _ = setForegroundWindow.Call(w.handle)
-	if !w.panel.still {
-		_, _, _ = setTimer.Call(w.handle, 1, timerMilliseconds, 0)
-	}
+	return cursor, info.work, float64(dpi) / 96
 }
 
 // place puts the window next to the icon and into the part of the screen that
@@ -376,68 +387,31 @@ func (w *window) end() {
 	}
 }
 
-func (w *window) prepareBitmap(width, height int) bool {
-	if len(w.bitmap.pixels) == 4*width*height {
-		return true
-	}
-	if w.bitmap.dc == 0 {
-		w.bitmap.dc, _, _ = createCompatibleDC.Call(0)
-	}
-	header := struct {
-		size                 uint32
-		width, height        int32
-		planes, bits         uint16
-		compression, bytes   uint32
-		perMeterX, perMeterY int32
-		colors, neededColors uint32
-		_                    uint32
-	}{size: 40, width: int32(width), height: -int32(height), planes: 1, bits: 32}
-	var pixels unsafe.Pointer
-	bitmap, _, _ := createDIBSection.Call(w.bitmap.dc, uintptr(unsafe.Pointer(&header)), 0, uintptr(unsafe.Pointer(&pixels)), 0, 0)
-	if bitmap == 0 {
-		return false
-	}
-	_, _, _ = selectObject.Call(w.bitmap.dc, bitmap)
-	if w.bitmap.handle != 0 {
-		_, _, _ = deleteObject.Call(w.bitmap.handle)
-	}
-	w.bitmap.handle, w.bitmap.pixels = bitmap, unsafe.Slice((*uint8)(pixels), 4*width*height)
-	return true
-}
-
 func (w *window) paint() {
 	w.panel.draw()
-	from, to := w.panel.canvas.image.Pix, w.bitmap.pixels
-	for i := 0; i+3 < len(from); i += 4 {
-		// Windows wants blue first.
-		to[i], to[i+1], to[i+2], to[i+3] = from[i+2], from[i+1], from[i], from[i+3]
-	}
-	const useAlpha = 2
-	size := w.panel.canvas.image.Rect.Size()
-	extent, source := pixel{int32(size.X), int32(size.Y)}, pixel{}
-	blend := [4]uint8{0, 0, 255, 1} // Draw over what is behind with the alpha of each pixel.
-	_, _, _ = updateLayeredWindow.Call(w.handle, 0, uintptr(unsafe.Pointer(&w.corner)), uintptr(unsafe.Pointer(&extent)),
-		w.bitmap.dc, uintptr(unsafe.Pointer(&source)), 0, uintptr(unsafe.Pointer(&blend)), useAlpha)
+	w.surface.show(w.handle, w.panel.canvas.image, &w.corner, 255)
 }
 
-func (w *window) showPointer() {
-	const arrow, hand = 32512, 32649
+func (w *window) showPointer() { showPointer(w.panel.onSwitch()) }
+
+func showPointer(hand bool) {
+	const arrow, link = 32512, 32649
 	name := uintptr(arrow)
-	if w.panel.onSwitch() {
-		name = hand
+	if hand {
+		name = link
 	}
 	cursor, _, _ := loadCursor.Call(0, name)
 	_, _, _ = setCursor.Call(cursor)
 }
 
 // watchPointer asks Windows to tell when the pointer leaves the window.
-func (w *window) watchPointer() {
+func watchPointer(window uintptr) {
 	const leave = 2
 	request := struct {
 		size, flags uint32
 		window      uintptr
 		time        uint32
-	}{flags: leave, window: w.handle}
+	}{flags: leave, window: window}
 	request.size = uint32(unsafe.Sizeof(request))
 	_, _, _ = trackMouseEvent.Call(uintptr(unsafe.Pointer(&request)))
 }
