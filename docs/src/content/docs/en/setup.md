@@ -1,6 +1,8 @@
 ---
-title: Setup and usage
-description: Connect only the Discord app on Windows through Cloudflare WARP.
+title: "Set up WARP for Discord on Windows"
+description: "Download and install wirecord to route only Discord through Cloudflare WARP on Windows. Also covers everyday use, updating and removal."
+sidebar:
+  label: Setup and usage
 ---
 
 wirecord connects only the Discord app on Windows through Cloudflare WARP. Your browser, games and other programs keep using your normal connection.

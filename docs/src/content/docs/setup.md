@@ -1,6 +1,8 @@
 ---
-title: Kurulum ve kullanım
-description: Windows'ta yalnızca Discord uygulamasını Cloudflare WARP üzerinden bağla.
+title: "Windows'ta Discord için WARP kurulumu"
+description: "wirecord'u indirip kur ve Windows'ta yalnızca Discord'u Cloudflare WARP üzerinden bağla. Kullanım, güncelleme ve kaldırma adımları da burada."
+sidebar:
+  label: Kurulum ve kullanım
 ---
 
 wirecord, Windows'ta yalnızca Discord uygulamasını Cloudflare WARP üzerinden bağlar. Tarayıcın, oyunların ve diğer programların normal bağlantını kullanmaya devam eder.

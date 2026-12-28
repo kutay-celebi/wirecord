@@ -1,6 +1,8 @@
 ---
-title: Ayrıntılar
-description: Terminal komutları, otomatik koruma, izinler ve dosyalar.
+title: "Terminal komutları ve ayrıntılar"
+description: "wirecord'un terminal komutları, WARP'a ulaşılamadığında devreye giren otomatik koruma, DNS kuralı, yönetici izni, dosyalar ve çıkış kodları."
+sidebar:
+  label: Ayrıntılar
 ---
 
 wirecord'u kullanmak için bu sayfayı okumana gerek yok.
