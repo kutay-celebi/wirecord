@@ -1,6 +1,8 @@
 ---
-title: Details
-description: Terminal commands, automatic protection, permissions and files.
+title: "Terminal commands and details"
+description: "Terminal commands of wirecord, the automatic protection for networks that cannot reach WARP, the DNS rule, permissions, files and exit codes."
+sidebar:
+  label: Details
 ---
 
 You don't need to read this page to use wirecord.

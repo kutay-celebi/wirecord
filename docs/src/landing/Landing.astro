@@ -22,11 +22,12 @@ const absolute = (path: string) => new URL(path, Astro.site).href;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
-    <title>{`wirecord: ${t.title}`}</title>
+    <title>{t.pageTitle}</title>
     <meta name="description" content={t.description} />
-    <meta property="og:title" content="wirecord" />
+    <meta property="og:title" content={t.pageTitle} />
     <meta property="og:description" content={t.description} />
     <meta name="theme-color" content="#f7f7f5" />
+    <meta name="google-site-verification" content="EIpsCRHGbcAx4j5K6c-MissSFOsiWb5AIC2K6l4T8XY" />
     <link rel="icon" href={`${root}/favicon.svg`} type="image/svg+xml" />
     <link rel="canonical" href={absolute(home[lang])} />
     <link rel="alternate" hreflang="tr" href={absolute(home.tr)} />
@@ -60,7 +61,10 @@ const absolute = (path: string) => new URL(path, Astro.site).href;
       </main>
 
       <footer>
-        <ul>{t.notes.map((note) => <li>{note}</li>)}</ul>
+        <ul>
+          {t.notes.map((note) => <li>{note}</li>)}
+          <li><a href={`${home[lang]}discord-ban/`}>{t.ban}</a></li>
+        </ul>
       </footer>
     </div>
     <script>

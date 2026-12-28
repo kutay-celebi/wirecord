@@ -6,6 +6,7 @@
   <h1>wirecord</h1>
   <p>
     <a href="https://kutay-celebi.github.io/wirecord/setup/"><b>Belgeler</b></a> ·
+    <a href="https://kutay-celebi.github.io/wirecord/discord-ban/">Discord yasağı</a> ·
     <a href="https://kutay-celebi.github.io/wirecord/troubleshooting/">Sorun giderme</a> ·
     <a href="CONTRIBUTING.md">Geliştirme</a> ·
     <a href="https://kutay-celebi.github.io/wirecord/en/">English</a>
@@ -24,6 +25,8 @@
 </div>
 
 wirecord, Windows'ta yalnızca Discord'u Cloudflare WARP üzerinden bağlar. Tarayıcın, oyunların ve diğer programların normal bağlantını kullanmaya devam eder.
+
+<p lang="en"><b>English:</b> wirecord routes only Discord through Cloudflare WARP on Windows. Your browser, games and other programs keep using your normal connection. <a href="https://kutay-celebi.github.io/wirecord/en/">Read more in English</a>.</p>
 
 <p align="center">
   <img src="assets/panel.png" alt="wirecord'un menüsü: tünel bağlı. Seçenekler: Bağlantıyı kes, Başlangıçta aç, Kapat." width="340">

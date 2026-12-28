@@ -1,6 +1,8 @@
 ---
-title: Sorun giderme
-description: Discord açılmadığında veya internet kesildiğinde ne yapmalısın?
+title: "Discord açılmıyor: sorun giderme"
+description: "wirecord kullanırken Discord açılmıyorsa, hiçbir site yüklenmiyorsa veya WireSock yüzünden tünel başlamıyorsa ne yapman gerektiğini adım adım gör."
+sidebar:
+  label: Sorun giderme
 ---
 
 ## Discord açılmıyor

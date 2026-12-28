@@ -1,6 +1,8 @@
 ---
-title: Troubleshooting
-description: What to do when Discord does not open or the internet stops working.
+title: "Discord does not open: troubleshooting"
+description: "What to do when Discord does not open while you use wirecord, when no website loads, or when the WireSock app keeps the tunnel from starting."
+sidebar:
+  label: Troubleshooting
 ---
 
 ## Discord does not open

@@ -13,7 +13,7 @@ export default defineConfig({
         en: { label: "English" },
       },
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/kutay-celebi/wirecord" }],
-      sidebar: ["setup", "troubleshooting", "details"],
+      sidebar: ["setup", "discord-ban", "troubleshooting", "details"],
       customCss: ["./src/styles/custom.css"],
     }),
   ],
